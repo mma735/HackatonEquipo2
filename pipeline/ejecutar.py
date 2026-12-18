@@ -27,13 +27,9 @@ def ejecutar(base):
                                   for (m, p, d), fila in sorted(tabla.items())])
     predicciones = dict(modelos=modelos, pesos=PESOS)
     guardar("perfiles.json", predicciones)
-    html = (AQUI / "plantilla.html").read_text(encoding="utf-8")
-    payload = json.dumps(predicciones, ensure_ascii=False).replace("<", "\\u003c")
-    destino = SALIDA / "coordinacion.html"
-    destino.write_text(html.replace("__PERFILES__", payload), encoding="utf-8")
     print("Puesto-días con contexto:", len(panel))
     print("Validación 2026: {evaluados}/{total}".format(**prueba))
-    print(destino)
+    print(SALIDA / "perfiles.json")
 
 
 if __name__ == "__main__":

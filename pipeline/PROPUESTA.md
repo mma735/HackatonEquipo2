@@ -58,7 +58,7 @@ La leve mejora en curas coexiste con una subestimación importante del total. En
 |---|---|---|
 | Integración local | Seis exportaciones → controles, contexto, no enlazados y agregados | MVP ejecutable |
 | Referencia temporal | Panel previo + calendario → afluencia, carga y cinco tasas en paralelo → prioridad explicada | MVP ejecutable |
-| Coordinación | Perfiles → semana, selección diaria, detalle y borrador por puesto | MVP local, acuse simulado y QR vacío |
+| Integración | Perfiles por municipio y puesto → perfiles.json | Contrato de datos disponible para el equipo de interfaz |
 | Fuentes fechadas | Pronósticos, agenda y partes en curso → señales versionadas por puesto y hora | Piloto con acceso y catálogo |
 | Servicio de avisos | Señal → validación, entrega, acuse y resultado | Piloto con usuarios y canal autorizado |
 | Asignación | Cuantiles de demanda + dotación real → alternativas factibles por municipio | Posterior, sujeto a contratos |

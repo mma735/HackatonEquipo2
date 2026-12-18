@@ -1,6 +1,6 @@
 # Prioridad de vigilancia por municipio, puesto y día
 
-Prototipo local para coordinación. Responde a «¿qué puestos conviene revisar primero para esa fecha y por qué?». El resultado ordena la **demanda registrada esperable** y su composición. No estima el peligro individual de bañarse. La plantilla funciona sin servidor y sin red.
+Prototipo local para coordinación. Responde a «¿qué puestos conviene revisar primero para esa fecha y por qué?». El resultado ordena la **demanda registrada esperable** y su composición. No estima el peligro individual de bañarse. El pipeline genera cuatro archivos JSON sin servidor ni conexión de red.
 
 ## Arranque en Windows
 
@@ -8,13 +8,10 @@ Desde la raíz de la copia de HackatonEquipo2, con Python 3 (probado localmente 
 
 ```powershell
 py pipeline/ejecutar.py
-Start-Process .\pipeline\salida\coordinacion.html
 py -m unittest discover -s pipeline -v
 ```
 
-Por defecto busca los originales en **../data/2025** y **../data/2026**, junto al repositorio, con un CSV por familia y año según la [guía original](../README.md). Si están en otra ubicación usa `py pipeline/ejecutar.py --datos "D:\datos\data"`. En macOS o Linux usa python3 y abre el HTML generado. En GitHub Actions se ejecutan pruebas con ejemplos mínimos sin información real. La prueba adicional de regresión necesita los seis originales en la ruta predeterminada.
-
-**Demo**. Selecciona Santander, 18 de julio de 2027, compara dos puestos y despliega los cinco índices. Cambia la fecha a un lunes y después a 2026 para ver el efecto del corte histórico. Elige el turno, elige el destinatario y simula el acuse. No hay envío ni persistencia. El panel ciudadano está vacío. El HTML se puede reabrir sin ejecutar de nuevo Python.
+Por defecto busca los originales en **../data/2025** y **../data/2026**, junto al repositorio, con un CSV por familia y año según la [guía original](../README.md). Si están en otra ubicación usa `py pipeline/ejecutar.py --datos "D:\datos\data"`. En macOS o Linux usa python3. En GitHub Actions se ejecutan pruebas con ejemplos mínimos sin información real. La prueba adicional de regresión necesita los seis originales en la ruta predeterminada.
 
 ## Contrato de integración
 
@@ -25,10 +22,9 @@ Cada ejecución reconstruye los siguientes archivos en `pipeline/salida/`. Son l
 | panel.json | Lista de puesto-días de servicio con contexto, contadores enlazados y uso de recursos declarado. |
 | sin_contexto.json | Agregados por la misma clave sin parte de servicio. No se asignan a puestos vecinos. |
 | analisis.json | fuentes por año y familia, vacíos de cada columna, distribuciones, tablas de tasas, prueba temporal y mayores excesos. |
-| perfiles.json | Pesos y modelos de 2026 y 2027. Es la única entrada de datos de la interfaz. |
-| coordinacion.html | Vista autónoma que incorpora los perfiles. |
+| perfiles.json | Pesos y modelos de 2026 y 2027. Incluye tasas, índices y días de referencia. |
 
-Para consultar desde otra interfaz, usa `modelos[año].municipios[municipio][puesto].perfiles[mes * 10 + finde]` con claves JSON de texto, mes 1–12 y finde 1 en sábado/domingo, 0 en otro caso. Cada perfil devuelve **n** días similares, **tasas** en partes/día y afluencia en su escala original, **indices** por categoría e **indice** compuesto. Ordenar de mayor a menor dentro del municipio. Si no hay perfil, mostrar «Sin datos suficientes». El catálogo solo contiene puestos con historia previa. Confirmar con coordinación los puestos activos para la fecha.
+Para consultar perfiles.json, usa `modelos[año].municipios[municipio][puesto].perfiles[mes * 10 + finde]` con claves JSON de texto, mes 6–9 y finde 1 en sábado/domingo, 0 en otro caso. Cada perfil devuelve **n** días similares, **tasas** en partes/día y afluencia en su escala original, **indices** por categoría e **indice** compuesto. La prioridad se compara dentro de cada municipio. Un perfil ausente indica datos insuficientes. Por ejemplo, el domingo 18 de julio de 2027 corresponde al modelo `2027` y a la clave `71`. El catálogo solo contiene puestos con historia previa. Confirmar con coordinación los puestos activos para la fecha.
 
 ## Cómo se prepara y calcula
 
