@@ -1,0 +1,6 @@
+pandas>=2.1
+numpy>=1.26
+streamlit>=1.55
+plotly>=5.20
+holidays>=0.50
+pytest>=8

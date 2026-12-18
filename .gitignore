@@ -1,0 +1,28 @@
+# Datos reales: NUNCA al repositorio
+data/
+Partes_de_*.csv
+DATOS_*.csv
+*.csv
+!outputs/.gitkeep
+# Salidas generadas (agregadas, pero regenerables)
+outputs/*
+!outputs/.gitkeep
+# Entorno
+.venv/
+__pycache__/
+.env
+.pytest_cache/
+
+# Documentación local, presentaciones y artefactos
+*.md
+*.pdf
+*.pptx
+data_sintetico/
+.env.*
+*.pyc
+node_modules/
+dist/
+Interfaz/.figma/*
+!Interfaz/.figma/make/
+Interfaz/.figma/make/*
+!Interfaz/.figma/make/site.json

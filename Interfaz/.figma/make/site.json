@@ -1,0 +1,10 @@
+{
+  "description": "Ayuda a coordinadores de Cruz Roja a priorizar puestos de socorrismo por municipio y fecha, con recomendaciones para orientar la asignación de recursos.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
