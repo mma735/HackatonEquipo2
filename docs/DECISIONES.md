@@ -6,6 +6,7 @@
 | 18/12 | Pesos del índice retrospectivo: curas 1, traslados 3, rescates 5, graves 10; referencia = P95 municipal (mín. 5) | Andamio inicial | **supuesto**, a justificar |
 | 18/12 | Lista blanca de columnas en `load.py` | Minimizar datos personales (README §9) | validado |
 | 18/12 | Tipo de puesto: "vigilancia" si aparece en socorrismo; "móvil" por nombre (ambulancia, embarcación...) | README §5.1 | heurística, revisar |
+| 18/12 | Vista interactiva esquemática ordenada por prioridad relativa; sin geografía ni relación puesto-playa | Coordenadas no utilizables y correspondencia no validada; evitar representar zonas reales de riesgo | visualización ilustrativa |
 
 ### 18/12/2026 — Arranque local
 Se usa Python 3.12 para el usuario actual. Se corrige el mensaje con paréntesis que impedía ejecutar setup.bat y se agrupan los comandos de cada opción de run.bat para evitar que goto termine el script antes de ejecutar pytest. Las pruebas generan datos sintéticos en directorios temporales.

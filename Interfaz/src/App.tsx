@@ -28,9 +28,183 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">{icons[name]}</svg>
 }
 
+type NivelPrioridad = 'alta' | 'media' | 'resto' | 'sinDatos'
+const coloresPrioridad: Record<NivelPrioridad, { etiqueta: string; fondo: string; borde: string; texto: string }> = {
+  alta: { etiqueta: 'Mayor prioridad relativa', fondo: '#fce8e8', borde: '#b51d34', texto: '#781729' },
+  media: { etiqueta: 'Prioridad intermedia', fondo: '#fff2d9', borde: '#c27b12', texto: '#70420a' },
+  resto: { etiqueta: 'Resto con datos', fondo: '#e4f2ee', borde: '#37806e', texto: '#205548' },
+  sinDatos: { etiqueta: 'Sin datos suficientes', fondo: '#eef1f4', borde: '#8793a0', texto: '#536170' },
+}
+
+function EsquemaPuestos({ rows, municipio, fecha }: { rows: Fila[]; municipio: string; fecha: string }) {
+  const [zoom, setZoom] = useState(1)
+  const [enfoque, setEnfoque] = useState({ x: 400, y: 180 })
+  const [seleccionado, setSeleccionado] = useState(rows[0]?.nombre ?? '')
+  const conDatos = rows.filter(fila => fila.perfil)
+  const tercios = Math.ceil(conDatos.length / 3)
+  const altura = Math.max(270, 72 + Math.ceil(rows.length / 4) * 145 + 20)
+  const activa = rows.find(fila => fila.nombre === seleccionado) ?? rows[0]
+  const indiceActiva = Math.max(0, rows.findIndex(fila => fila.nombre === activa?.nombre))
+
+  function nivel(fila: Fila): NivelPrioridad {
+    if (!fila.perfil) return 'sinDatos'
+    const posicion = conDatos.findIndex(item => item.nombre === fila.nombre)
+    if (posicion < tercios) return 'alta'
+    if (posicion < tercios * 2) return 'media'
+    return 'resto'
+  }
+
+  function posicion(indice: number) {
+    const columna = indice % 4
+    const fila = Math.floor(indice / 4)
+    return { x: 14 + columna * 195, y: 58 + fila * 145 }
+  }
+
+  function enfocar(indice: number) {
+    const fila = rows[indice]
+    if (!fila) return
+    const punto = posicion(indice)
+    setSeleccionado(fila.nombre)
+    setEnfoque({ x: punto.x + 86, y: punto.y + 55 })
+    setZoom(1.65)
+  }
+
+  function ajustarZoom(cambio: number) {
+    setZoom(actual => Math.max(1, Math.min(2.5, Number((actual + cambio).toFixed(2)))))
+  }
+
+  function restablecerVista() {
+    setZoom(1)
+    setEnfoque({ x: 400, y: altura / 2 })
+  }
+
+  return <section className={`${panel} min-w-0 overflow-hidden`} aria-labelledby="scheme-title">
+    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line px-5 py-4">
+      <div>
+        <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-extrabold text-amber-900">
+          Esquema ilustrativo · no geográfico
+        </div>
+        <h2 id="scheme-title" className="text-lg font-bold">Puestos de {municipio}</h2>
+        <p className="mt-1 text-sm text-muted">{fechaLarga(fecha)} · La posición de las tarjetas no representa ubicaciones reales.</p>
+      </div>
+      <div className="flex items-center gap-2" aria-label="Controles de zoom">
+        <button type="button" className={secondary} aria-label="Reducir zoom" onClick={() => ajustarZoom(-0.2)}>−</button>
+        <span className="min-w-14 text-center text-sm font-semibold tabular-nums text-muted">{Math.round(zoom * 100)} %</span>
+        <button type="button" className={secondary} aria-label="Aumentar zoom" onClick={() => ajustarZoom(0.2)}>+</button>
+        <button type="button" className={secondary} onClick={restablecerVista}>Restablecer</button>
+      </div>
+    </div>
+    {!rows.length ? <p className="px-5 py-8 text-sm text-muted">No hay puestos para mostrar en esta fecha. Sin datos no significa riesgo bajo.</p> : <>
+      <div className="p-4 sm:p-5">
+        <div className="overflow-hidden rounded-xl border border-line bg-[#f7f9fa]">
+          <svg
+            className="block h-auto max-h-[480px] w-full touch-pan-y"
+            viewBox={`0 0 800 ${altura}`}
+            role="group"
+            aria-label={`Esquema no geográfico de puestos de ${municipio}`}
+            onWheel={event => {
+              event.preventDefault()
+              ajustarZoom(event.deltaY < 0 ? 0.12 : -0.12)
+            }}
+          >
+            <defs>
+              <pattern id="esquema-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+                <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#e5e9ec" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect width="800" height={altura} fill="url(#esquema-grid)" />
+            <g transform={`translate(400 ${altura / 2}) scale(${zoom}) translate(${-enfoque.x} ${-enfoque.y})`}>
+              {rows.map((fila, indice) => {
+                const punto = posicion(indice)
+                const color = coloresPrioridad[nivel(fila)]
+                const seleccionadoAhora = fila.nombre === activa?.nombre
+                const rango = conDatos.findIndex(item => item.nombre === fila.nombre) + 1
+                return <g
+                  key={fila.nombre}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${fila.nombre}: ${color.etiqueta}${fila.perfil ? `, ${decimal(fila.perfil.indice)} sobre 100` : ''}. Seleccionar y ampliar.`}
+                  aria-pressed={seleccionadoAhora}
+                  className="cursor-pointer outline-none"
+                  onClick={() => enfocar(indice)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      enfocar(indice)
+                    }
+                  }}
+                >
+                  <rect
+                    x={punto.x}
+                    y={punto.y}
+                    width="172"
+                    height="110"
+                    rx="15"
+                    fill={color.fondo}
+                    stroke={seleccionadoAhora ? '#192231' : color.borde}
+                    strokeWidth={seleccionadoAhora ? 3 : 1.5}
+                  />
+                  <circle cx={punto.x + 20} cy={punto.y + 22} r="5" fill={color.borde} />
+                  <text x={punto.x + 33} y={punto.y + 26} fill={color.texto} fontSize="12" fontWeight="700">
+                    {fila.perfil ? `Prioridad ${rango}` : 'Sin datos'}
+                  </text>
+                  <text x={punto.x + 13} y={punto.y + 53} fill="#192231" fontSize="15" fontWeight="800">
+                    {fila.nombre.length > 18 ? `${fila.nombre.slice(0, 17)}…` : fila.nombre}
+                  </text>
+                  <text x={punto.x + 13} y={punto.y + 77} fill="#526579" fontSize="12">
+                    {fila.perfil ? `${decimal(fila.perfil.indice)} / 100 · ${fila.perfil.n} días` : 'No se calcula índice'}
+                  </text>
+                  <text x={punto.x + 13} y={punto.y + 97} fill="#526579" fontSize="11">
+                    {color.etiqueta}
+                  </text>
+                </g>
+              })}
+            </g>
+          </svg>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="m-0 text-xs leading-relaxed text-muted">Haz clic en un puesto para ampliarlo. También puedes usar la rueda del ratón y los controles de zoom.</p>
+          <div className="flex gap-2">
+            <button type="button" className={secondary} onClick={() => enfocar((indiceActiva - 1 + rows.length) % rows.length)}>Puesto anterior</button>
+            <button type="button" className={secondary} onClick={() => enfocar((indiceActiva + 1) % rows.length)}>Puesto siguiente</button>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2.5" aria-label="Leyenda de prioridad relativa">
+          {(Object.entries(coloresPrioridad) as [NivelPrioridad, typeof coloresPrioridad[NivelPrioridad]][]).map(([clave, color]) => (
+            <span key={clave} className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink">
+              <span className="size-3 rounded-sm" style={{ backgroundColor: color.borde }} />
+              {color.etiqueta}{clave === 'alta' ? ' · tercio superior' : clave === 'media' ? ' · tercio siguiente' : ''}
+            </span>
+          ))}
+        </div>
+
+        <div className="mt-4 rounded-xl border border-line bg-white p-4" aria-live="polite">
+          {activa?.perfil ? <>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="m-0 text-base font-bold">{activa.nombre}</h3>
+              <span className="text-sm font-bold text-ink">{decimal(activa.perfil.indice)} / 100 · prioridad relativa {indiceActiva + 1}</span>
+            </div>
+            <p className="mt-1 text-sm text-muted">{activa.perfil.n} días comparables de {activa.dias} días con servicio. Índice orientativo; no expresa probabilidad de rescate.</p>
+            <div className="flex flex-wrap gap-2">
+              {factores(activa.perfil).slice(0, 2).map(([clave, valor]) => (
+                <span key={clave} className="rounded-md bg-surface px-2.5 py-1.5 text-xs text-ink">{categorias[clave]} · {decimal(valor)} pts</span>
+              ))}
+            </div>
+          </> : <p className="m-0 text-sm text-muted">{activa ? `${activa.nombre}: sin datos suficientes para esta fecha. No se asigna un nivel de riesgo.` : 'Selecciona un puesto para consultar sus factores.'}</p>}
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-muted">
+          Los colores ordenan puestos únicamente dentro de este municipio y esta fecha: tercio superior, siguiente tercio y resto con datos. No son límites de riesgo, zonas de playa ni una comparación entre municipios. Esquema sin geografía ni coordenadas.
+        </p>
+      </div>
+    </>}
+  </section>
+}
+
 const demoDate = '2027-08-15'
 const unidades = ['Embarcación 1', 'Embarcación 2', 'Ambulancia']
-const nav = [{id:'chat', label:'Central de coordinación', icon:'chat'}, {id:'risk', label:'Índice de riesgo', icon:'chart'}, {id:'about', label:'Metodología', icon:'book'}] as const
+const nav = [{id:'chat', label:'Central de coordinación', icon:'chat'}, {id:'risk', label:'Índice de riesgo', icon:'chart'}, {id:'scheme', label:'Esquema de puestos', icon:'layout'}, {id:'about', label:'Metodología', icon:'book'}] as const
 type View = typeof nav[number]['id']
 const prompts = ['¿Qué puesto debo priorizar?', 'Explica el índice', 'Simular apoyos']
 const panel = 'rounded-2xl border border-line bg-white shadow-[0_2px_4px_#1c253105]'
@@ -160,7 +334,7 @@ function App() {
         <div className="mb-6">
           <div className="mb-2 flex items-center gap-2 text-xs font-bold tracking-[.16em] text-accent uppercase"><span className="h-0.5 w-5 bg-accent"/>Operaciones de socorrismo</div>
           <h1 className="text-[clamp(1.85rem,3.2vw,2.65rem)] leading-[1.08] font-extrabold tracking-[-.045em]">{nav.find(item => item.id === view)?.label}</h1>
-          <p className="mt-2.5 text-[15px] text-muted">{view === 'chat' ? 'Consulta la previsión antes de abrir el servicio y revisa las prioridades del municipio.' : view === 'risk' ? 'Consulta los factores del índice previsto por puesto y día.' : 'Consulta cómo se calcula el índice y qué límites tiene la simulación.'}</p>
+          <p className="mt-2.5 text-[15px] text-muted">{view === 'chat' ? 'Consulta la previsión antes de abrir el servicio y revisa las prioridades del municipio.' : view === 'risk' ? 'Consulta los factores del índice previsto por puesto y día.' : view === 'scheme' ? 'Explora un esquema ilustrativo de prioridades; no representa la geografía de la playa.' : 'Consulta cómo se calcula el índice y qué límites tiene la simulación.'}</p>
         </div>
 
         <div className={`${panel} mb-5 flex flex-wrap items-end gap-x-5 gap-y-3 px-4 py-3.5 sm:px-5`}>
@@ -219,6 +393,7 @@ function App() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4"><div><h2 className="text-lg font-bold">Prioridad por puesto · {town}</h2><p className="text-sm text-muted">{fechaLarga(date)} · {disponibles.length} de {rows.length} puestos con previsión.</p></div><button className={secondary} onClick={() => setView('chat')}><Icon name="chat" size={17}/>Ir al asistente</button></div>
           {stationList(true)}
         </section>}
+        {view === 'scheme' && <EsquemaPuestos key={key} rows={rows} municipio={town} fecha={date}/>}
         {view === 'about' && <section className={`${panel} max-w-3xl space-y-5 p-5 sm:p-6`}>
           <div><h2 className="text-lg font-bold">Previsión estacional · {town}</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">Los perfiles de 2026 usan los partes agregados de 2025. Para 2027 se usan 2025 y 2026. Se compara el mismo mes, separando fines de semana y días de lunes a viernes. No se utilizan observaciones del día ni meteorología futura.</p>
