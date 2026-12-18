@@ -13,8 +13,8 @@ __pycache__/
 .env
 .pytest_cache/
 
-# Documentación local, presentaciones y artefactos
-*.md
+# Documentacion interna de comprobacion del PC y archivos binarios de jornada
+PROMPT_COMPROBACION_PC.md
 *.pdf
 *.pptx
 data_sintetico/

@@ -1,3 +1,5 @@
+import { categorias, decimal, factores, fechaLarga, puestos, resumen } from './municipios'
+import type { Datos, Fila } from './municipios'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 
@@ -26,106 +28,118 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">{icons[name]}</svg>
 }
 
-type Station = { name: string; flag: number | null; sea: number; care: number; rescue: number; base: number }
-const catalog: Record<string, Station[]> = {
-  Santander: [
-    {name:'Puesto 01', flag:2, sea:2, care:4, rescue:1, base:2},
-    {name:'Puesto 02', flag:1, sea:2, care:3, rescue:0, base:3},
-    {name:'Puesto 03', flag:1, sea:1, care:2, rescue:0, base:3},
-    {name:'Puesto 04', flag:0, sea:1, care:1, rescue:0, base:2},
-  ],
-  'Ribamontán al Mar': [
-    {name:'Puesto 01', flag:1, sea:3, care:3, rescue:1, base:2},
-    {name:'Puesto 02', flag:0, sea:1, care:2, rescue:0, base:3},
-    {name:'Puesto 03', flag:1, sea:2, care:3, rescue:0, base:3},
-  ],
-  'San Vicente de la Barquera': [
-    {name:'Puesto 01', flag:2, sea:3, care:2, rescue:1, base:2},
-    {name:'Puesto 02', flag:1, sea:1, care:2, rescue:0, base:2},
-    {name:'Puesto 03', flag:null, sea:0, care:0, rescue:0, base:2},
-  ],
-}
-const demoDate = '2026-08-15'
+const demoDate = '2027-08-15'
+const unidades = ['Embarcación 1', 'Embarcación 2', 'Ambulancia']
 const nav = [{id:'chat', label:'Central de coordinación', icon:'chat'}, {id:'risk', label:'Índice de riesgo', icon:'chart'}, {id:'about', label:'Metodología', icon:'book'}] as const
 type View = typeof nav[number]['id']
-const flagNames = ['Verde', 'Amarilla', 'Roja']
-const seaNames = ['Llana', 'Rizada', 'Marejadilla', 'Marejada']
-const prompts = ['¿Qué puesto debo priorizar?', 'Explica el índice', 'Simular redistribución']
+const prompts = ['¿Qué puesto debo priorizar?', 'Explica el índice', 'Simular apoyos']
 const panel = 'rounded-2xl border border-line bg-white shadow-[0_2px_4px_#1c253105]'
 const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50'
 const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:bg-slate-50'
-const score = (s: Station) => s.flag === null ? null : 15 * s.flag + 10 * s.sea + Math.min(s.care * 4, 20) + Math.min(s.rescue * 15, 20)
-const displayDate = (date: string) => date ? new Intl.DateTimeFormat('es-ES', { dateStyle:'long', timeZone:'UTC' }).format(new Date(`${date}T00:00:00Z`)) : 'Sin fecha'
-const level = (n: number | null) => n === null ? ['Sin datos','bg-slate-100 text-slate-700'] : n >= 70 ? ['Alto','bg-red-50 text-red-800'] : n >= 40 ? ['Medio','bg-amber-50 text-amber-900'] : ['Bajo','bg-emerald-50 text-emerald-800']
-function Risk({ value }: { value: number | null }) {
-  const [label, color] = level(value)
-  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${color}`}><span className="size-1.5 rounded-full bg-current"/>{label}</span>
-}
-
 function App() {
   const [view, setView] = useState<View>('chat')
-  const [town, setTown] = useState('Santander')
+  const [town, setTown] = useState('Laredo')
   const [date, setDate] = useState(demoDate)
+  const [datos, cargar] = useState<Datos>()
+  const [error, fallo] = useState(false)
   const [input, setInput] = useState('')
-  type Message = { role: 'user' | 'assistant'; text: string; proposal?: boolean }
+  type Message = { role: 'user' | 'assistant'; text: string }
   const [threads, setThreads] = useState<Record<string, Message[]>>({})
-  const [applied, setApplied] = useState<Record<string, boolean>>({})
-  const key = `${town}|${date}`
-  const transfers = Boolean(applied[key])
+  const [planes, guardar] = useState<Record<string, string[]>>({})
+  const [editar, simular] = useState(false)
+  const key = town + '|' + date
   const messages = threads[key] ?? []
   const log = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLInputElement>(null)
-  const rows = date === demoDate || date === '2026-08-16'
-    ? catalog[town].map((s, i) => date !== demoDate && s.flag !== null ? {...s, flag: i === 1 ? 2 : Math.max(0, s.flag - 1), rescue: i === 1 ? 1 : 0} : s)
-      .sort((a,b) => (score(b) ?? -1) - (score(a) ?? -1))
-    : []
-  const top = rows.find(s => score(s) !== null)
-  const donor = [...rows].reverse().find(s => s !== top && s.base > 2 && score(s) !== null && (score(s) ?? 100) < (score(top ?? s) ?? 0))
-  const total = rows.reduce((sum, s) => sum + s.base, 0)
-  const assigned = (s: Station) => s.base + (transfers ? s === top ? 1 : s === donor ? -1 : 0 : 0)
+  const municipio = datos?.municipios[town]
+  const rows = puestos(municipio, date)
+  const disponibles = rows.filter(s => s.perfil)
+  const top = disponibles[0]
+  const laredo = town === 'Laredo'
+  const plan = planes[key] ?? unidades.map(() => '')
+  const historico = date.startsWith('2027-') ? '2025 y 2026' : '2025'
+  const sinDatos = error ? 'No se pudieron cargar los perfiles locales. Ejecuta run.bat preparar-laredo y vuelve a cargar la página.'
+    : !datos ? 'Cargando los perfiles municipales…'
+    : 'Sin datos suficientes para esta fecha. Selecciona de junio a septiembre de 2026 o 2027.'
+  useEffect(() => {
+    const control = new AbortController()
+    fetch('/api/municipios', {signal: control.signal, cache: 'no-store'})
+      .then(async r => {
+        if (!r.ok) throw Error()
+        const d: Datos = await r.json()
+        if (!d.municipios?.Laredo) throw Error()
+        cargar(d)
+      }).catch(() => { if (!control.signal.aborted) fallo(true) })
+    return () => control.abort()
+  }, [])
   useEffect(() => {
     if (log.current) log.current.scrollTop = messages.length ? log.current.scrollHeight : 0
   }, [key, messages.length, view])
+  useEffect(() => { simular(false); setInput('') }, [key])
 
   function send(text: string) {
     if (!text.trim()) return
     const query = text.toLocaleLowerCase('es')
-    let answer: Message = { role:'assistant', text:'Puedo explicar el índice, señalar el puesto prioritario o simular una redistribución local. Prueba una de las consultas sugeridas.' }
-    if (/[ií]ndice|f[oó]rmula|metodolog|cobertura|datos/.test(query)) {
-      answer.text = `El índice es retrospectivo, de 0 a 100: bandera inicial (hasta 30), estado del mar (30), curas registradas (20) y rescates registrados (20). Hay contexto en ${rows.filter(s => score(s) !== null).length} de ${catalog[town].length} puestos para esta fecha. Sin contexto no calculo un índice; no es una predicción.`
-    } else if (/redistrib|simul|recurs|asign|refuer|mover/.test(query)) {
-      answer = donor && top ? {role:'assistant', text:`Para ${town}, puedo simular el traslado de 1 socorrista de ${donor.name} a ${top.name}. Se conservan los ${total} recursos ficticios del municipio y un mínimo supuesto de 2 por puesto.`, proposal:true}
-        : {role:'assistant', text:'No hay una redistribución válida para esta fecha con los supuestos de la demo. No se toman recursos de otro municipio ni de puestos sin datos.'}
-    } else if (/prior|riesgo|puesto|resum|atenci/.test(query)) {
-      answer.text = top ? `${top.name} tiene la mayor prioridad en ${town}: ${score(top)}/100. Factores observados: bandera ${flagNames[top.flag ?? 0].toLowerCase()}, mar en ${seaNames[top.sea].toLowerCase()}, ${top.care} partes de cura y ${top.rescue} de rescate. Son datos sintéticos de una jornada ya observada en la demo.`
-        : 'Esta fecha no tiene contexto de socorrismo en la muestra. No puedo establecer prioridades; prueba el 15 o el 16 de agosto de 2026.'
+    const etiqueta = 'Previsión de ' + town + ' · ' + fechaLarga(date) + '. '
+    const torre = query.match(/torre\s*(\d+)/)
+    let respuesta = 'Puedo explicar el índice, señalar la prioridad del día o resumir la cobertura.'
+    if (!top) respuesta = sinDatos
+    else if (/redistrib|simul|recurs|asign|refuer|mover|apoyo|ambulancia|embarcaci/.test(query)) {
+      if (laredo) {
+        respuesta = 'Puedes asignar dos embarcaciones y una ambulancia a las torres de Laredo. La simulación conserva las tres unidades y no modifica las coberturas.'
+        simular(true)
+      } else respuesta = 'No hay dotaciones confirmadas para este municipio. La simulación solo está disponible en Laredo.'
+    } else if (torre) {
+      const fila = rows.find(s => s.nombre.toLowerCase() === 'torre ' + torre[1])
+      respuesta = fila ? resumen(fila) : 'Esa torre no figura en el catálogo del municipio.'
+    } else if (/[ií]ndice|f[oó]rmula|metodolog|cobertura|datos|factor|por qu[eé]/.test(query)) {
+      respuesta = 'Hay previsión para ' + disponibles.length + ' de ' + rows.length + ' puestos. Se compara el mismo mes y tipo de día del histórico de ' + historico + '. ' + resumen(top) + ' La escala de 0 a 100 indica prioridad relativa, no probabilidad de rescate.'
+    } else if (/prior|riesgo|puesto|resum|atenci|previsi|torre/.test(query)) {
+      respuesta = 'Primera prioridad de revisión. ' + resumen(top)
     }
-    setThreads(current => ({...current, [key]: [...(current[key] ?? []), { role:'user', text:text.trim() }, answer]}))
+    setThreads(actual => ({...actual, [key]: [...(actual[key] ?? []), {role:'user',text:text.trim()}, {role:'assistant',text:etiqueta + respuesta}]}))
     setInput('')
   }
 
-  const toggleSimulation = () => setApplied(current => ({...current, [key]: !current[key]}))
-  function proposal() {
-    if (!donor || !top) return null
+  function propuesta() {
+    if (!laredo || !top) return null
     return <div className="mt-4 overflow-hidden rounded-xl border border-[#eedee0] bg-[#fffafa]">
       <div className="p-4">
-        <div className="mb-2 flex flex-wrap items-center gap-2"><span className="text-sm font-bold text-accent">Propuesta de refuerzo</span><span className="rounded-full bg-[#fbe7e9] px-2 py-0.5 text-xs font-semibold text-accent">Simulación</span></div>
-        <p className="text-sm leading-relaxed text-muted">Reasignar <strong className="text-ink">1 socorrista</strong> de {donor.name} a {top.name}. Se mantienen {total} en {town} y un mínimo supuesto de 2 por puesto.</p>
+        <div className="mb-2 flex flex-wrap items-center gap-2"><span className="text-sm font-bold text-accent">Apoyo a las torres</span><span className="rounded-full bg-[#fbe7e9] px-2 py-0.5 text-xs font-semibold text-accent">Simulación</span></div>
+        <p className="text-sm leading-relaxed text-muted">2 embarcaciones y 1 ambulancia para las 8 torres. Las asignaciones son orientativas y requieren revisión humana.</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-[#eedee0] px-4 py-2"><button className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent hover:underline" onClick={toggleSimulation}>{transfers ? 'Deshacer simulación' : 'Aplicar simulación'}<Icon name={transfers ? 'reset' : 'arrow'} size={16}/></button>{transfers && <span className="text-sm font-semibold text-emerald-800">Simulación aplicada</span>}</div>
+      <button className="flex min-h-11 w-full items-center gap-2 border-t border-[#eedee0] px-4 text-sm font-bold text-accent hover:underline" onClick={()=>simular(true)}>
+        {plan.some(Boolean) ? 'Editar simulación' : 'Simular apoyos'}<Icon name="arrow" size={16}/>
+      </button>
+    </div>
+  }
+
+  function puesto(s: Fila, i: number, detailed: boolean) {
+    const perfil = s.perfil
+    const apoyo = unidades.filter((_, n) => plan[n] === s.nombre)
+    return <div key={s.nombre} className="px-5 py-3">
+      <div className="flex items-center gap-3">
+        <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${s === top ? 'bg-red-50 text-accent' : 'bg-[#f2f4f6] text-muted'}`}><Icon name="flag" size={17}/></span>
+        <div className="min-w-0 flex-1"><div className="text-sm font-bold text-ink">{s.nombre}</div>
+          <div className="text-sm text-muted">{perfil ? perfil.n + ' días comparables' : 'Sin datos suficientes'}</div>
+          {apoyo.length > 0 && <div className="text-xs font-bold text-accent">Simulado · {apoyo.join(', ')}</div>}
+        </div>
+        <div className="text-right">
+          <div className="mb-0.5 text-sm font-bold tabular-nums text-ink">{perfil ? decimal(perfil.indice) + '/100' : '—'}</div>
+          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${s === top ? 'bg-red-50 text-accent' : 'bg-slate-100 text-muted'}`}>{perfil ? 'Prioridad ' + (i+1) : 'Sin datos'}</span>
+        </div>
+      </div>
+      {detailed && perfil && <div className="mt-2 pl-12 text-sm text-muted">
+        <p>{s.dias} días con servicio en {historico}. {perfil.n < 10 && 'Muestra comparable pequeña.'}</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">{factores(perfil).map(([k,n])=>
+          <span key={k} className="rounded-md bg-surface px-2 py-1 text-xs">{categorias[k]} <b>{decimal(n)} pts</b></span>)}</div>
+      </div>}
     </div>
   }
 
   function stationList(detailed = false) {
-    if (!rows.length) return <p className="px-5 py-8 text-sm leading-relaxed text-muted">No hay datos para esta fecha. Prueba el 15 o el 16 de agosto de 2026.</p>
-    return <div className="divide-y divide-line">{rows.map(s => <div key={s.name} className="px-5 py-3.5">
-      <div className="flex items-center gap-3">
-        <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${s === top ? 'bg-red-50 text-accent' : 'bg-[#f2f4f6] text-muted'}`}><Icon name="flag" size={17}/></span>
-        <div className="min-w-0 flex-1"><div className="text-sm font-bold text-ink">{s.name}</div><div className="text-sm text-muted">{assigned(s)} socorristas{transfers && s.base !== assigned(s) && <strong className="ml-1.5 text-accent">({assigned(s) > s.base ? '+1' : '−1'})</strong>}</div></div>
-        <div className="text-right"><div className="mb-0.5 text-sm font-bold tabular-nums text-ink">{score(s) === null ? '—' : `${score(s)}/100`}</div><Risk value={score(s)}/></div>
-      </div>
-      {detailed && <p className="mt-2 pl-12 text-sm leading-relaxed text-muted">{s.flag === null ? 'Sin contexto; no se calcula el riesgo.' : `Bandera ${flagNames[s.flag].toLowerCase()} (+${15*s.flag}) · ${seaNames[s.sea]} (+${10*s.sea}) · ${s.care} curas (+${Math.min(s.care*4,20)}) · ${s.rescue} rescates (+${Math.min(s.rescue*15,20)})`}</p>}
-    </div>)}</div>
+    if (!top) return <p className="px-5 py-8 text-sm leading-relaxed text-muted">{sinDatos}</p>
+    return <div className="divide-y divide-line">{rows.map((s,i) => puesto(s,i,detailed))}</div>
   }
 
   return <div className="min-h-screen bg-surface text-ink">
@@ -146,13 +160,13 @@ function App() {
         <div className="mb-6">
           <div className="mb-2 flex items-center gap-2 text-xs font-bold tracking-[.16em] text-accent uppercase"><span className="h-0.5 w-5 bg-accent"/>Operaciones de socorrismo</div>
           <h1 className="text-[clamp(1.85rem,3.2vw,2.65rem)] leading-[1.08] font-extrabold tracking-[-.045em]">{nav.find(item => item.id === view)?.label}</h1>
-          <p className="mt-2.5 text-[15px] text-muted">{view === 'chat' ? 'Revisa el riesgo por puesto y simula refuerzos dentro de cada municipio.' : view === 'risk' ? 'Consulta los factores del índice retrospectivo por puesto y día.' : 'Consulta cómo se calcula el índice y qué límites tiene la simulación.'}</p>
+          <p className="mt-2.5 text-[15px] text-muted">{view === 'chat' ? 'Consulta la previsión antes de abrir el servicio y revisa las prioridades del municipio.' : view === 'risk' ? 'Consulta los factores del índice previsto por puesto y día.' : 'Consulta cómo se calcula el índice y qué límites tiene la simulación.'}</p>
         </div>
 
         <div className={`${panel} mb-5 flex flex-wrap items-end gap-x-5 gap-y-3 px-4 py-3.5 sm:px-5`}>
-          <label className="min-w-0 flex-1 basis-48 sm:max-w-[260px]"><span className="mb-1.5 block text-sm font-semibold">Municipio</span><span className="relative block"><span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"><Icon name="pin" size={17}/></span><select value={town} onChange={e => {setTown(e.target.value); setInput('')}} className="min-h-11 w-full appearance-none rounded-lg border border-line bg-white pr-9 pl-9 text-sm font-semibold">{Object.keys(catalog).map(name => <option key={name}>{name}</option>)}</select><span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"><Icon name="down" size={15}/></span></span></label>
-          <label className="min-w-0 flex-1 basis-40 sm:max-w-[208px]"><span className="mb-1.5 block text-sm font-semibold">Fecha de análisis</span><input type="date" value={date} onChange={e => {setDate(e.target.value); setInput('')}} className="min-h-11 w-full rounded-lg border border-line bg-white px-3 text-sm font-semibold" /></label>
-          <span className="flex min-h-11 items-center gap-2 text-sm text-muted xl:ml-auto"><Icon name="info" size={16}/>Análisis retrospectivo · Datos sintéticos</span>
+          <label className="min-w-0 flex-1 basis-48 sm:max-w-[260px]"><span className="mb-1.5 block text-sm font-semibold">Municipio</span><span className="relative block"><span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"><Icon name="pin" size={17}/></span><select value={town} onChange={e => {setTown(e.target.value); setInput('')}} className="min-h-11 w-full appearance-none rounded-lg border border-line bg-white pr-9 pl-9 text-sm font-semibold">{Object.keys(datos?.municipios ?? { Laredo: null }).map(name => <option key={name}>{name}</option>)}</select><span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"><Icon name="down" size={15}/></span></span></label>
+          <label className="min-w-0 flex-1 basis-40 sm:max-w-[208px]"><span className="mb-1.5 block text-sm font-semibold">Fecha de previsión</span><input type="date" min="2026-06-01" max="2027-09-30" value={date} onChange={e => {setDate(e.target.value); setInput('')}} className="min-h-11 w-full rounded-lg border border-line bg-white px-3 text-sm font-semibold" /></label>
+          <span className="flex min-h-11 items-center gap-2 text-sm text-muted xl:ml-auto"><Icon name="info" size={16}/>{top ? 'Previsión estacional · Histórico ' + historico : datos ? 'Sin previsión' : 'Perfiles locales'}</span>
         </div>
 
         {view === 'chat' && <div className="grid items-start gap-5 min-[1150px]:grid-cols-[minmax(0,1fr)_minmax(322px,0.58fr)]">
@@ -162,47 +176,77 @@ function App() {
               <button type="button" onClick={() => {setThreads(current => ({...current, [key]:[]})); setInput(''); box.current?.focus()}} title="Limpiar conversación" aria-label="Limpiar conversación" className="grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface"><Icon name="reset" size={18}/></button>
             </div>
             <div ref={log} role="log" aria-label="Conversación con el asistente" tabIndex={0} className="max-h-[440px] min-h-[330px] space-y-4 overflow-y-auto bg-[#fafbfc] p-4 sm:p-5">
-              <div className="flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line"/><span>{displayDate(date)}</span><span className="h-px flex-1 bg-line"/></div>
+              <div className="flex items-center gap-3 text-xs font-semibold text-muted"><span className="h-px flex-1 bg-line"/><span>{fechaLarga(date)}</span><span className="h-px flex-1 bg-line"/></div>
               <div className="flex items-start gap-2.5"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-white"><Icon name="spark" size={17}/></span><div className="min-w-0 max-w-[570px] flex-1 rounded-xl rounded-tl-sm border border-line bg-white p-4">
                 <p className="mb-1 text-sm font-bold">Hola, equipo de coordinación.</p>
-                {top ? <p className="text-sm leading-relaxed text-muted">Para <strong className="text-ink">{town}</strong>, el <strong className="text-ink">{top.name}</strong> encabeza la prioridad con <strong className="text-ink">{score(top)}/100</strong>. Se registraron bandera {flagNames[top.flag ?? 0].toLowerCase()}, mar en {seaNames[top.sea].toLowerCase()} y {top.rescue === 1 ? 'un parte de rescate' : `${top.rescue} partes de rescate`}.</p>
-                  : <p className="text-sm leading-relaxed text-muted">No hay contexto para {town} en la fecha seleccionada. Puedes probar el 15 o el 16 de agosto de 2026.</p>}
-                {proposal()}
+                {top?.perfil ? <p className="text-sm leading-relaxed text-muted">
+                  En <strong className="text-ink">{town}</strong>, la primera prioridad de revisión es <strong className="text-ink">{top.nombre}</strong> con <strong className="text-ink">{decimal(top.perfil.indice)}/100</strong>.
+                  {' '}La categoría con más peso es «{categorias[factores(top.perfil)[0][0]]}». La estimación se basa en {top.perfil.n} días comparables de {top.dias} con servicio.
+                  {top.perfil.n < 10 && ' La muestra es pequeña.'}
+                </p> : <p className="text-sm leading-relaxed text-muted">{sinDatos}</p>}
+                {propuesta()}
               </div></div>
               {messages.map((message, i) => <div key={i} className={`flex items-start gap-2.5 ${message.role === 'user' ? 'justify-end' : ''}`}>
                 {message.role === 'assistant' && <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-white"><Icon name="spark" size={17}/></span>}
-                <div className={`max-w-[90%] rounded-xl px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] ${message.role === 'user' ? 'bg-[#fcebed] text-[#7f1626]' : 'border border-line bg-white text-muted'}`}><span className="sr-only">{message.role === 'user' ? 'Tú: ' : 'Asistente: '}</span>{message.text}{message.proposal && proposal()}</div>
+                <div className={`max-w-[90%] rounded-xl px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] ${message.role === 'user' ? 'bg-[#fcebed] text-[#7f1626]' : 'border border-line bg-white text-muted'}`}><span className="sr-only">{message.role === 'user' ? 'Tú: ' : 'Asistente: '}</span>{message.text}</div>
               </div>)}
             </div>
             <div className="border-t border-line p-4 sm:px-5">
-              <div className="mb-3 flex flex-wrap gap-2">{prompts.map(prompt => <button key={prompt} onClick={() => send(prompt)} className="min-h-11 rounded-lg border border-line px-2.5 text-left text-sm font-medium text-muted hover:border-red-200 hover:bg-red-50 hover:text-accent">{prompt}</button>)}</div>
+              <div className="mb-3 flex flex-wrap gap-2">{prompts.slice(0, laredo ? 3 : 2).map(prompt => <button key={prompt} onClick={() => send(prompt)} className="min-h-11 rounded-lg border border-line px-2.5 text-left text-sm font-medium text-muted hover:border-red-200 hover:bg-red-50 hover:text-accent">{prompt}</button>)}</div>
               <form className="flex items-center gap-2" onSubmit={(e: FormEvent) => {e.preventDefault(); send(input)}}>
                 <input ref={box} aria-label="Consulta al asistente" placeholder="Escribe una consulta sobre el municipio…" value={input} onChange={e => setInput(e.target.value)} className="min-h-11 min-w-0 flex-1 rounded-lg border border-line px-3 text-sm placeholder:text-muted"/>
                 <button aria-label="Enviar consulta" title="Enviar consulta" className={`${primary} size-11 shrink-0 px-0`} disabled={!input.trim()}><Icon name="up" size={19}/></button>
               </form>
-              <p className="mt-2 text-sm text-muted">Asistente de demostración basado en reglas.</p>
+              <p className="mt-2 text-sm text-muted">Asistente local basado en reglas. La previsión no incluye meteorología del día.</p>
             </div>
           </section>
           <section aria-labelledby="resource-title" className={`${panel} min-w-0 overflow-hidden`}>
-            <div className="flex items-center gap-3 border-b border-line px-5 py-3"><span className="grid size-10 place-items-center rounded-xl bg-[#f2f4f6] text-muted"><Icon name="people" size={21}/></span><div><h2 id="resource-title" className="text-base font-bold">Recursos del municipio</h2><p className="text-sm text-muted">{town} · Dotación ficticia</p></div></div>
-            <div className="px-5 pt-4 pb-2"><div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-[#f8f9fb] px-3.5 py-3"><div><p className="text-sm font-bold">Socorristas asignados</p><p className="mt-0.5 text-sm text-muted" aria-live="polite">{transfers ? 'Redistribución simulada' : 'Escenario inicial'}</p></div><strong className="text-2xl tracking-tight tabular-nums">{rows.length ? total : '—'}</strong></div></div>
-            <div className="flex justify-between gap-2 px-5 pt-3 pb-1 text-xs font-bold tracking-[.1em] text-muted uppercase"><span>Puesto</span><span>Riesgo</span></div>
+            <div className="flex items-center gap-3 border-b border-line px-5 py-3"><span className="grid size-10 place-items-center rounded-xl bg-[#f2f4f6] text-muted"><Icon name="people" size={21}/></span><div><h2 id="resource-title" className="text-base font-bold">Recursos del municipio</h2><p className="text-sm text-muted">{town} · {top ? disponibles.length + ' de ' + rows.length + ' con previsión' : 'Sin previsión'}</p></div></div>
+            {laredo && <div className="px-5 pt-4 pb-2">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-[#f8f9fb] px-3.5 py-3">
+                <div><p className="text-sm font-bold">8 torres de vigilancia</p>
+                  <p className="mt-0.5 text-sm text-muted">2 embarcaciones · 1 ambulancia</p></div>
+                {top && <button className="text-sm font-bold text-accent hover:underline" onClick={()=>simular(true)}>Simular</button>}
+              </div>
+            </div>}
+            <div className="flex justify-between gap-2 px-5 pt-3 pb-1 text-xs font-bold tracking-[.1em] text-muted uppercase"><span>Puesto</span><span>Índice</span></div>
             {stationList()}
             <div className="border-t border-line px-5 py-2.5"><button className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent hover:underline" onClick={() => setView('risk')}>Ver detalle del índice <Icon name="chevron" size={16}/></button></div>
           </section>
         </div>}
 
         {view === 'risk' && <section className={`${panel} max-w-3xl overflow-hidden`}>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4"><div><h2 className="text-lg font-bold">Prioridad por puesto · {town}</h2><p className="text-sm text-muted">{displayDate(date)} · Contexto disponible en {rows.filter(s => score(s) !== null).length} de {catalog[town].length} puestos.</p></div><button className={secondary} onClick={() => setView('chat')}><Icon name="chat" size={17}/>Ir al asistente</button></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4"><div><h2 className="text-lg font-bold">Prioridad por puesto · {town}</h2><p className="text-sm text-muted">{fechaLarga(date)} · {disponibles.length} de {rows.length} puestos con previsión.</p></div><button className={secondary} onClick={() => setView('chat')}><Icon name="chat" size={17}/>Ir al asistente</button></div>
           {stationList(true)}
         </section>}
         {view === 'about' && <section className={`${panel} max-w-3xl space-y-5 p-5 sm:p-6`}>
-          <div><h2 className="text-lg font-bold">Índice retrospectivo (0–100)</h2><p className="mt-2 text-sm leading-relaxed text-muted">Se calcula por municipio, puesto y día. Combina el contexto del servicio con la carga de atención registrada. No estima la probabilidad de un rescate ni anticipa jornadas futuras.</p></div>
-          <dl className="grid gap-3 sm:grid-cols-2">{[['Bandera inicial','Verde 0, amarilla 15, roja 30.'], ['Estado del mar','Llana 0, rizada 10, marejadilla 20, marejada 30.'], ['Curas registradas','4 puntos por parte, hasta 20.'], ['Rescates registrados','15 puntos por parte, hasta 20.']].map(([title,description]) => <div className="rounded-lg border border-line bg-surface p-3 text-sm" key={title}><dt className="font-bold">{title}</dt><dd className="mt-1 text-muted">{description}</dd></div>)}</dl>
-          <p className="text-sm leading-relaxed text-muted"><strong className="text-ink">Lectura:</strong> bajo 0–39, medio 40–69 y alto 70–100. Sin contexto se muestra «Sin datos»; un cero en atenciones significa cero partes registrados, no ausencia de incidentes.</p>
-          <p className="text-sm leading-relaxed text-muted"><strong className="text-ink">Simulación:</strong> se propone mover un socorrista desde el puesto de menor índice elegible al de mayor índice del mismo municipio. Se exige un mínimo ficticio de 2 por puesto y se mantiene el total municipal. No se usan dotaciones reales ni se realizan asignaciones operativas.</p>
-          <p className="text-sm leading-relaxed text-muted"><strong className="text-ink">Alcance:</strong> la muestra ficticia cubre el 15 y el 16 de agosto de 2026. No se han importado los CSV originales, ni se han validado correspondencias con playas, enlaces de partes o coberturas reales. Las consultas y simulaciones se pierden al recargar.</p>
+          <div><h2 className="text-lg font-bold">Previsión estacional · {town}</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Los perfiles de 2026 usan los partes agregados de 2025. Para 2027 se usan 2025 y 2026. Se compara el mismo mes, separando fines de semana y días de lunes a viernes. No se utilizan observaciones del día ni meteorología futura.</p>
+          </div>
+          <dl className="grid gap-3 sm:grid-cols-2">{Object.entries(datos?.pesos ?? {}).map(([k,peso])=><div key={k} className="flex justify-between gap-3 rounded-lg border border-line bg-surface p-3 text-sm"><dt>{categorias[k]}</dt><dd className="font-bold">{peso} %</dd></div>)}</dl>
+          <p className="text-sm leading-relaxed text-muted">Los pesos son supuestos. Se suavizan las tasas del puesto con 10 días de referencia municipal y las del periodo con 15 días del puesto. Cada aporte es el peso en puntos multiplicado por la tasa prevista y dividido por la suma de esa tasa y la media regional. El índice suma los aportes antes de redondear. Indica prioridad dentro del municipio, no probabilidad de rescate.</p>
+          <p className="text-sm leading-relaxed text-muted">Se requieren al menos 20 días con servicio, alguna intervención histórica y días comparables. Los rescates son escasos. Con menos de 10 días comparables se advierte que la muestra es pequeña.</p>
+          {municipio && <>
+            <h3 className="font-bold">Validación en {town} · 2025 → 2026</h3>
+            <p className="text-sm text-muted">{municipio.evaluados} de {municipio.total} puestos-día con servicio evaluados. El error absoluto medio mide partes por puesto y día. Un valor menor es mejor. Esta prueba evalúa frecuencias y no valida la clasificación de 2027.</p>
+            {municipio.evaluados > 0 && <table className="w-full text-left text-sm"><thead><tr><th>Tipo</th><th>Modelo</th><th>Media de puesto sin calendario</th></tr></thead>
+              <tbody>{Object.entries(municipio.metricas).map(([k,m])=><tr key={k} className="border-t border-line"><td className="py-2">{categorias[k]}</td><td>{m.mae.toFixed(5).replace('.',',')}</td><td>{m.mae_base.toFixed(5).replace('.',',')}</td></tr>)}</tbody>
+            </table>}
+            <p className="text-sm text-muted">Enlace con el contexto de servicio en 2025–2026 · {Object.entries(municipio.enlace).map(([k,v])=>categorias[k]+' '+(v===null?'sin partes':decimal(v)+' %')).join(' · ')}. Los partes sin enlace se conservan fuera del cálculo.</p>
+          </>}
+          <p className="text-sm text-muted">El escenario de Laredo usa 2 embarcaciones y 1 ambulancia indicadas por el equipo. La simulación conserva las tres unidades, no modifica coberturas ni emite órdenes. No hay dotaciones confirmadas para otros municipios.</p>
         </section>}
+
+        {editar && laredo && top && <dialog aria-labelledby="sim-title" ref={e=>{ if(e && !e.open) e.showModal() }} onCancel={()=>simular(false)} className="m-auto w-[min(94%,510px)] rounded-2xl p-6 text-ink shadow-xl backdrop:bg-slate-900/40">
+          <h2 id="sim-title" className="text-xl font-extrabold">Simular apoyos · Laredo</h2>
+          <p className="mt-2 text-sm text-muted">{fechaLarga(date)} · Selecciona una torre de referencia para cada unidad. Se mantiene la cobertura de las ocho torres.</p>
+          {unidades.map((unidad,i)=><label key={unidad} className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm font-bold">{unidad}
+            <select className="min-h-11 rounded-lg border border-line bg-white px-3" value={plan[i]} onChange={e=>guardar({...planes,[key]:plan.map((v,j)=>i===j?e.target.value:v)})}>
+              <option value="">Sin asignar</option>{rows.map(s=><option key={s.nombre}>{s.nombre}</option>)}
+            </select></label>)}
+          <p className="my-4 rounded-lg bg-surface p-3 text-sm text-muted" aria-live="polite">{plan.filter(Boolean).length} de 3 unidades asignadas. Simulación local sin órdenes de movilización.</p>
+          <div className="flex justify-between gap-3"><button className={secondary} onClick={()=>guardar({...planes,[key]:['','','']})}>Restablecer</button><button className={primary+' px-5'} onClick={()=>simular(false)}>Listo</button></div>
+        </dialog>}
 
         <footer className="mt-5 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 text-sm text-muted"><span className="flex items-center gap-2"><Icon name="shield" size={16}/>Prototipo no operativo · Requiere validación de Cruz Roja</span><span>Hackatón · Cantabria 2026</span></footer>
       </main>

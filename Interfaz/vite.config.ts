@@ -21,11 +21,11 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       {
-        name: 'laredo-local',
+        name: 'perfiles-locales',
         apply: 'serve',
         configureServer(server) {
-          server.middlewares.use('/laredo.json', (req, res) => {
-            const ruta = path.resolve(__dirname, '../outputs/laredo.json')
+          server.middlewares.use('/api/municipios', (req, res) => {
+            const ruta = path.resolve(__dirname, '../outputs/municipios.json')
             if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '') || !fs.existsSync(ruta)) {
               res.writeHead(404).end()
               return
@@ -52,8 +52,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
-      port: parseInt(process.env.PORT || '8443'),
+      host: process.env.FIGMA_DEV_SERVER_HOST || '127.0.0.1',
+      port: parseInt(process.env.PORT || '5173'),
       strictPort: true,
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {

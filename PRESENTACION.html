@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Presentación del proyecto local de apoyo a la coordinación del socorrismo en Cantabria.">
+  <title>Socorrismo con contexto · Hackatón CTC</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172433;
+      --muted: #526579;
+      --red: #b51d34;
+      --red-dark: #711c32;
+      --coral: #ed8a79;
+      --sand: #f3eadc;
+      --sea: #dcecef;
+      --paper: #fffdf9;
+      --line: #dedbd4;
+      --green: #245c4b;
+      --amber: #8b5813;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { min-height: 100%; margin: 0; }
+
+    body {
+      background: #e7e5df;
+      color: var(--ink);
+      font-family: "Segoe UI", "Aptos", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font: inherit; }
+
+    .deck {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 26px 26px 74px;
+    }
+
+    .slide {
+      display: none;
+      position: relative;
+      width: min(100%, 1280px);
+      min-height: min(720px, calc(100vh - 116px));
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      padding: clamp(36px, 5.2vw, 76px);
+      background: var(--paper);
+      border: 1px solid #d5d1c9;
+      box-shadow: 0 24px 80px #1924331c;
+      isolation: isolate;
+    }
+
+    .slide.active { display: flex; flex-direction: column; }
+
+    .slide.dark {
+      color: #fffaf3;
+      border-color: #284354;
+      background:
+        radial-gradient(ellipse at 86% 76%, #e8877852 0 10%, transparent 36%),
+        radial-gradient(ellipse at 73% 93%, #5f9a9d55 0 18%, transparent 48%),
+        linear-gradient(130deg, #102634 2%, #193c4b 57%, #234d59 100%);
+    }
+
+    .slide.tinted { background: #f3f5f2; }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .dark .topline { color: #ffb1a3; }
+    .topline::before { width: 23px; height: 2px; background: currentColor; content: ""; }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { letter-spacing: -.035em; }
+
+    h1 {
+      max-width: 760px;
+      margin-bottom: 20px;
+      font-size: clamp(46px, 6.2vw, 84px);
+      line-height: .99;
+    }
+
+    h2 {
+      max-width: 920px;
+      margin-bottom: 14px;
+      font-size: clamp(34px, 4vw, 54px);
+      line-height: 1.03;
+    }
+
+    h3 { margin-bottom: 9px; font-size: 20px; line-height: 1.15; }
+    p { color: var(--muted); font-size: 17px; line-height: 1.48; }
+    .dark p { color: #d5e0df; }
+
+    .subtitle { max-width: 680px; margin-bottom: 0; font-size: clamp(19px, 2vw, 25px); }
+    .eyebrow { color: #ffb1a3; font-size: 14px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .source { color: #74808a; font-size: 12px; line-height: 1.35; }
+    .dark .source { color: #c1cece; }
+
+    .cover {
+      justify-content: center;
+      padding-bottom: 112px;
+    }
+
+    .cover h1 span { color: #ffb1a3; }
+    .cover .subtitle { margin-top: 13px; }
+    .cover-meta { margin-top: 40px; color: #e2d9cf; font-size: 14px; font-weight: 700; }
+    .cover-art {
+      position: absolute;
+      z-index: -1;
+      right: -3%;
+      bottom: 1%;
+      width: min(51%, 570px);
+      opacity: .9;
+    }
+
+    .cover-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      margin-bottom: 28px;
+      padding: 9px 13px;
+      border: 1px solid #ffffff3b;
+      border-radius: 999px;
+      background: #ffffff10;
+      color: #fff8f1;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .cover-tag i { width: 8px; height: 8px; border-radius: 50%; background: #ffb1a3; }
+
+    .brand-mark {
+      position: fixed;
+      z-index: 4;
+      top: clamp(13px, 2.2vw, 25px);
+      right: clamp(13px, 2.2vw, 25px);
+      width: 68px;
+      height: 68px;
+      border: 1px solid #ffffff8a;
+      border-radius: 16px;
+      background: white;
+      box-shadow: 0 5px 22px #10263424;
+      object-fit: cover;
+    }
+
+    .content { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+    .lede { max-width: 820px; margin-bottom: 28px; font-size: 19px; }
+    .grid { display: grid; gap: 15px; }
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+      min-width: 0;
+      padding: 20px 21px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fffefa;
+    }
+
+    .card p:last-child { margin-bottom: 0; }
+    .card p { margin-bottom: 0; font-size: 15px; line-height: 1.42; }
+    .card .kicker { margin-bottom: 9px; color: var(--red); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+
+    .callout {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 17px;
+      padding: 17px 20px;
+      border-left: 4px solid var(--red);
+      border-radius: 0 12px 12px 0;
+      background: #f8ecea;
+    }
+
+    .callout p { margin: 0; color: var(--ink); font-size: 16px; }
+    .callout strong { color: var(--red-dark); }
+    .big-number { margin: 1px 0 5px; color: var(--red-dark); font-size: clamp(36px, 4.2vw, 54px); font-weight: 850; letter-spacing: -.06em; line-height: 1; }
+    .stat-label { color: var(--muted); font-size: 14px; line-height: 1.32; }
+    .metric { padding: 18px 19px; border: 1px solid var(--line); border-radius: 15px; background: #fffefa; }
+
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .mini-table th, .mini-table td { padding: 11px 9px; border-bottom: 1px solid var(--line); text-align: left; }
+    .mini-table th { color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .mini-table tr:last-child td { border-bottom: 0; }
+
+    .path {
+      display: grid;
+      grid-template-columns: 39px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      padding: 17px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .path:last-child { border-bottom: 0; }
+    .step {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border-radius: 12px;
+      background: #f9e6e3;
+      color: var(--red-dark);
+      font-size: 15px;
+      font-weight: 850;
+    }
+
+    .path h3 { margin-bottom: 5px; font-size: 17px; }
+    .path p { margin: 0; font-size: 14px; }
+
+    .formula {
+      margin: 14px 0 17px;
+      padding: 20px;
+      border-radius: 15px;
+      background: #162e3a;
+      color: #fffaf3;
+      font: 700 clamp(16px, 2vw, 22px)/1.5 "Cascadia Code", Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .formula small { display: block; margin-top: 9px; color: #c7d7d6; font: 400 13px/1.45 "Segoe UI", Arial, sans-serif; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 999px; background: #e7f0eb; color: var(--green); font-size: 12px; font-weight: 800; }
+    .pill.warn { background: #fff1db; color: var(--amber); }
+    .pill.red { background: #f9e7e5; color: var(--red-dark); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 23px; align-items: stretch; }
+    .panel-dark { padding: 22px; border-radius: 18px; background: #173441; color: white; }
+    .panel-dark p { color: #d5e0df; }
+    .panel-dark h3 { color: #fffaf3; }
+    .panel-dark .source { color: #bed0d0; }
+
+    .list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .list li { position: relative; padding-left: 22px; color: var(--muted); font-size: 15px; line-height: 1.42; }
+    .list li::before { position: absolute; top: .56em; left: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--coral); content: ""; }
+    .list strong { color: var(--ink); }
+
+    .demo-card { display: flex; min-height: 178px; flex-direction: column; justify-content: space-between; }
+    .demo-icon {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      margin-bottom: 15px;
+      place-items: center;
+      border-radius: 13px;
+      background: #f9e7e5;
+      color: var(--red);
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    .status-line { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+    .status-box { padding: 12px 13px; border: 1px solid var(--line); border-radius: 12px; background: #fffefa; }
+    .status-box strong { display: block; margin-bottom: 4px; font-size: 13px; }
+    .status-box span { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; }
+
+    .roadmap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+    .roadmap .card { position: relative; padding-top: 49px; }
+    .roadmap .step { position: absolute; top: 13px; left: 17px; }
+    .roadmap .card p { font-size: 13px; }
+
+    .closing { margin-top: auto; padding-top: 17px; color: #75828c; font-size: 12px; }
+    .dark .closing { color: #bdcecf; }
+
+    .slide-foot {
+      position: absolute;
+      right: clamp(36px, 5.2vw, 76px);
+      bottom: 22px;
+      left: clamp(36px, 5.2vw, 76px);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: #74808a;
+      font-size: 11px;
+    }
+
+    .dark .slide-foot { color: #b9c9c8; }
+
+    .controls {
+      position: fixed;
+      z-index: 5;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 13px;
+      min-height: 62px;
+      padding: 9px 16px;
+      background: #fffdf9ed;
+      border-top: 1px solid #d8d5ce;
+      backdrop-filter: blur(12px);
+    }
+
+    .controls button {
+      min-width: 42px;
+      min-height: 40px;
+      padding: 7px 12px;
+      border: 1px solid #d7d3cb;
+      border-radius: 10px;
+      background: white;
+      color: var(--ink);
+      cursor: pointer;
+      font-weight: 750;
+    }
+
+    .controls button:hover { border-color: var(--red); color: var(--red); }
+    .controls button:focus-visible { outline: 3px solid #b51d3475; outline-offset: 2px; }
+    #counter { min-width: 62px; color: var(--muted); font-size: 13px; font-weight: 750; text-align: center; }
+    .progress { position: absolute; top: -2px; left: 0; height: 3px; width: 0; background: var(--red); transition: width .22s ease; }
+    .tip { margin-left: 4px; color: #75828c; font-size: 12px; }
+
+    @media (max-width: 760px) {
+      .deck { padding: 10px 10px 70px; }
+      .slide { min-height: calc(100vh - 94px); aspect-ratio: auto; padding: 31px 25px 62px; }
+      .cover-art { right: -12%; bottom: 2%; width: 68%; opacity: .5; }
+      .cover { padding-bottom: 90px; }
+      .two, .three, .four, .split, .roadmap { grid-template-columns: 1fr 1fr; }
+      .card { padding: 15px; }
+      .card p, .list li { font-size: 13px; }
+      .mini-table { font-size: 12px; }
+      .mini-table th, .mini-table td { padding: 8px 5px; }
+      .tip { display: none; }
+    }
+
+    @media (max-width: 480px) {
+      .three, .four, .two, .split, .roadmap { grid-template-columns: 1fr; }
+      .slide { overflow-y: auto; }
+      .controls { gap: 8px; }
+      .status-line { display: grid; grid-template-columns: 1fr 1fr; }
+    }
+
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      html, body { width: 13.333in; min-height: 0; background: white; }
+      .deck { display: block; min-height: 0; padding: 0; }
+      .slide, .slide.active {
+        display: flex !important;
+        width: 13.333in;
+        height: 7.5in;
+        min-height: 0;
+        aspect-ratio: auto;
+        padding: .62in .72in .55in;
+        border: 0;
+        box-shadow: none;
+        break-after: page;
+        page-break-after: always;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .slide:last-child { break-after: auto; page-break-after: auto; }
+      .controls { display: none; }
+      .brand-mark { top: .12in; right: .2in; width: .68in; height: .68in; }
+      .cover-art { width: 49%; }
+      .slide-foot { right: .72in; bottom: .17in; left: .72in; }
+      h1 { font-size: 60pt; }
+      h2 { font-size: 38pt; }
+      h3 { font-size: 16pt; }
+      p { font-size: 13pt; }
+      .card p, .list li { font-size: 11pt; }
+    }
+  </style>
+</head>
+<body>
+  <img class="brand-mark" alt="Logotipo Faro Cruz Roja" src="data:image/jpeg;base64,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">
+  <main class="deck" aria-label="Presentación del proyecto">
+    <section class="slide dark cover active" aria-label="Portada">
+      <div class="cover-tag"><i></i> Hackatón CTC × Cruz Roja · Cantabria · 2026</div>
+      <p class="eyebrow">Planificación de socorrismo</p>
+      <h1>Anticipar para cuidar.<br><span>Priorizar con contexto.</span></h1>
+      <p class="subtitle">Una herramienta local para ayudar a la central a entender qué puestos requieren atención, qué datos sustentan la prioridad y qué incertidumbre queda.</p>
+      <p class="cover-meta">Prototipo de apoyo a la coordinación · No operativo</p>
+      <svg class="cover-art" viewBox="0 0 600 400" fill="none" aria-hidden="true">
+        <circle cx="414" cy="142" r="87" fill="#F1A18D" opacity=".8"/>
+        <circle cx="414" cy="142" r="112" stroke="#F1A18D" stroke-opacity=".38" stroke-width="2"/>
+        <path d="M0 271c80-57 157-67 227-28 71 40 127 49 198 7 61-36 113-42 175-14v164H0z" fill="#5B9796" opacity=".8"/>
+        <path d="M0 333c79-35 133-33 198-5 72 31 130 34 202 0 76-36 133-36 200-4v76H0z" fill="#E99280"/>
+        <path d="M254 275 358 187l104 88v125H254z" fill="#FFF6E9"/>
+        <path d="M236 279 358 176l123 103" stroke="#6D2B3D" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M322 400V297h73v103" fill="#B51D34"/>
+        <path d="M347 336h23m-11-11v23" stroke="white" stroke-width="7" stroke-linecap="round"/>
+        <path d="M92 271c34-25 62-27 90-8m-178 31c50-25 92-26 135-7" stroke="#D8F0E9" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+      </svg>
+      <div class="slide-foot"><span>Una decisión humana mejor informada</span><span>01 / 08</span></div>
+    </section>
+
+    <section class="slide" aria-label="El reto">
+      <div class="content">
+        <p class="topline">01 · El reto</p>
+        <h2>La central necesita priorizar puestos, no solo contar partes.</h2>
+        <p class="lede">La persona coordinadora debe decidir dónde prestar atención dentro de cada municipio y entender por qué una jornada merece revisión.</p>
+        <div class="grid three">
+          <article class="card">
+            <p class="kicker">Necesidad</p>
+            <h3>Ver prioridades claras</h3>
+            <p>Comparar puestos de un mismo municipio y una fecha concreta, en lugar de mezclar territorios o sumar temporadas sin contexto.</p>
+          </article>
+          <article class="card">
+            <p class="kicker">Explicabilidad</p>
+            <h3>Entender los factores</h3>
+            <p>Mostrar qué información contribuye a cada indicador y qué falta para interpretarlo con cautela.</p>
+          </article>
+          <article class="card">
+            <p class="kicker">Límite operativo</p>
+            <h3>La coordinación decide</h3>
+            <p>Las dotaciones, coberturas mínimas y restricciones reales no están disponibles para el equipo.</p>
+          </article>
+        </div>
+        <div class="callout"><p><strong>Unidad de análisis:</strong> municipio + puesto + día. La unidad no es la playa: no hay correspondencia validada entre puesto y playa.</p></div>
+        <p class="closing">Objetivo del prototipo: apoyar la conversación de planificación; no decidir cierres, coberturas ni traslados reales.</p>
+      </div>
+      <div class="slide-foot"><span>Problema y usuario</span><span>02 / 08</span></div>
+    </section>
+
+    <section class="slide tinted" aria-label="Datos y calidad">
+      <div class="content">
+        <p class="topline">02 · Base de datos</p>
+        <h2>Seis fuentes, dos temporadas y calidades distintas.</h2>
+        <p class="lede">Los archivos de 2025 y 2026 no tienen los mismos esquemas. Los recuentos describen registros; no son tasas de riesgo ni medidas de exposición.</p>
+        <div class="grid three">
+          <div class="metric"><div class="big-number">7.057</div><div class="stat-label">partes de socorrismo · 2025</div></div>
+          <div class="metric"><div class="big-number">2.613</div><div class="stat-label">partes de cura · 2025</div></div>
+          <div class="metric"><div class="big-number">161</div><div class="stat-label">partes de rescate · 2025</div></div>
+          <div class="metric"><div class="big-number">6.478</div><div class="stat-label">partes de socorrismo · 2026</div></div>
+          <div class="metric"><div class="big-number">4.455</div><div class="stat-label">partes de cura · 2026</div></div>
+          <div class="metric"><div class="big-number">187</div><div class="stat-label">partes de rescate · 2026</div></div>
+        </div>
+        <div class="grid two" style="margin-top:15px">
+          <article class="card">
+            <h3>El enlace no es completo</h3>
+            <table class="mini-table" aria-label="Porcentaje de enlace">
+              <thead><tr><th>Atención enlazada con contexto</th><th>2025</th><th>2026</th></tr></thead>
+              <tbody><tr><td>Curas</td><td>54,0 %</td><td>65,2 %</td></tr><tr><td>Rescates</td><td>83,2 %</td><td>83,4 %</td></tr></tbody>
+            </table>
+          </article>
+          <article class="card">
+            <h3>Una decisión de privacidad</h3>
+            <p>El desarrollo usa una lista blanca de campos y no carga datos demográficos, identificadores, observaciones, firmas, imágenes ni coordenadas. Los datos originales no se incluyen en la demo.</p>
+          </article>
+        </div>
+        <p class="closing">Fuente: inventario del reto y reporte local de enlace exacto por municipio + puesto + fecha. Enlaces no resueltos se conservan; no se asignan por intuición.</p>
+      </div>
+      <div class="slide-foot"><span>Datos, enlace y privacidad</span><span>03 / 08</span></div>
+    </section>
+
+    <section class="slide" aria-label="Dos preguntas, dos análisis">
+      <div class="content">
+        <p class="topline">03 · Dos preguntas distintas</p>
+        <h2>Describir lo ocurrido no es anticipar lo que ocurrirá.</h2>
+        <p class="lede">El proyecto mantiene dos líneas de trabajo para no mezclar información disponible después del servicio con la que existe antes de abrir.</p>
+        <div class="split">
+          <article class="panel-dark">
+            <span class="pill"><span class="dot"></span> Retrospectivo · día observado</span>
+            <h3 style="margin-top:16px;font-size:25px">¿Qué carga se registró y dónde?</h3>
+            <ul class="list">
+              <li><strong>Contexto:</strong> partes de socorrismo del puesto-día.</li>
+              <li><strong>Atenciones:</strong> curas y rescates agregados por separado antes de unirlos.</li>
+              <li><strong>Salida:</strong> índice y factores para ordenar puestos dentro del municipio.</li>
+              <li><strong>Sin contexto no hay puntuación:</strong> «sin datos» no equivale a riesgo bajo.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <span class="pill warn"><span class="dot"></span> Previsión · antes de abrir</span>
+            <h3 style="margin-top:16px;font-size:25px">¿Qué prioridad orientativa esperar?</h3>
+            <ul class="list">
+              <li>Historial del puesto disponible hasta temporadas anteriores.</li>
+              <li>Mes y tipo de día; suavizado para muestras escasas.</li>
+              <li>Entrenamiento temporal con 2025 y evaluación con 2026.</li>
+              <li>No usar partes, banderas ni observaciones del mismo día como predictores.</li>
+            </ul>
+          </article>
+        </div>
+        <div class="callout"><p><strong>Fuentes externas:</strong> hay una captura local completa de previsión AEMET y mareas consultadas vía el Instituto Hidrográfico de la Marina. Es un insumo independiente; aún falta una correspondencia validada entre playa y puesto.</p></div>
+      </div>
+      <div class="slide-foot"><span>Separación entre retrospectiva y previsión</span><span>04 / 08</span></div>
+    </section>
+
+    <section class="slide tinted" aria-label="Cómo se calcula el índice retrospectivo">
+      <div class="content">
+        <p class="topline">04 · Índice retrospectivo</p>
+        <h2>Una señal comprensible, con supuestos a la vista.</h2>
+        <p class="lede">El módulo Python calcula una carga observada y la normaliza respecto a puestos de vigilancia del mismo municipio.</p>
+        <div class="formula">
+          carga = curas × 1 + traslados × 3 + rescates × 5 + graves × 10
+          <small>Índice = 100 × carga / máx(P95 municipal de carga, 5) · limitado a 100</small>
+        </div>
+        <div class="grid three">
+          <article class="card">
+            <h3>Escala local</h3>
+            <p>Sirve para priorizar dentro de un municipio. No permite comparar municipios como si compartieran una misma dotación.</p>
+          </article>
+          <article class="card">
+            <h3>Pesos experimentales</h3>
+            <p>Los pesos y el mínimo de referencia son supuestos iniciales; requieren contraste con Cruz Roja y validación.</p>
+          </article>
+          <article class="card">
+            <h3>No es probabilidad</h3>
+            <p>Describe carga registrada. No estima por sí solo la probabilidad individual de un rescate ni predice una jornada.</p>
+          </article>
+        </div>
+        <div class="callout"><p>Las atenciones sin contexto se conservan en el panel y en el informe de enlace. Un puesto-día con cero partes y servicio documentado no significa lo mismo que un puesto-día desconocido.</p></div>
+        <p class="closing">La interfaz React presenta el índice estacional experimental, distinto del retrospectivo; ambos priorizan puestos, pero sus escalas no son comparables.</p>
+      </div>
+      <div class="slide-foot"><span>Fórmula del pipeline de datos</span><span>05 / 08</span></div>
+    </section>
+
+    <section class="slide" aria-label="Producto y experiencia">
+      <div class="content">
+        <p class="topline">05 · Lo que ve el equipo</p>
+        <h2>Dos prototipos de interfaz, con alcances distintos.</h2>
+        <p class="lede">La experiencia prevista conecta selección, explicación y acción humana. Hoy, las dos aplicaciones siguen caminos de datos paralelos.</p>
+        <div class="grid two">
+          <article class="card demo-card">
+            <div><div class="demo-icon">▤</div><h3>Streamlit · datos agregados</h3><p>Tabla por municipio, puesto y fecha; factores del índice; catálogo de puestos y calidad/cobertura del enlace. Lee archivos agregados de `outputs/`.</p></div>
+            <span class="pill"><span class="dot"></span>Flujo Python disponible</span>
+          </article>
+          <article class="card demo-card">
+            <div><div class="demo-icon">◉</div><h3>React · previsión por municipio</h3><p>Consume perfiles estacionales agregados; muestra prioridades, factores, días comparables y una explicación local basada en reglas.</p></div>
+            <span class="pill warn"><span class="dot"></span>Demo local · validación pendiente</span>
+          </article>
+        </div>
+        <div class="grid three" style="margin-top:15px">
+          <article class="card"><h3>Asistente</h3><p>Responde con reglas sobre perfiles cargados localmente; no es un LLM ni consulta datos personales.</p></article>
+          <article class="card"><h3>Selección temporal</h3><p>Compara mes y tipo de día del histórico. Para Laredo, permite explorar escenarios con 2 embarcaciones y 1 ambulancia.</p></article>
+          <article class="card"><h3>Simulación</h3><p>Las tres unidades son un supuesto del equipo, no dotaciones confirmadas; la herramienta no emite órdenes.</p></article>
+        </div>
+        <p class="closing">La vista React recibe perfiles de `outputs/municipios.json` mediante el endpoint local de desarrollo. No conecta la previsión AEMET con el índice. La compilación y el recorrido completo aún deben verificarse en esta máquina.</p>
+      </div>
+      <div class="slide-foot"><span>Flujos de demostración y madurez</span><span>06 / 08</span></div>
+    </section>
+
+    <section class="slide dark" aria-label="Protección y límites">
+      <div class="content">
+        <p class="topline">06 · Seguridad y límites</p>
+        <h2>El diseño reduce exposición; la operación sigue siendo humana.</h2>
+        <p class="lede">La información de origen contiene datos sanitarios y material identificativo. La solución debe demostrar utilidad sin exponer registros personales.</p>
+        <div class="grid two">
+          <article class="card">
+            <h3>Protecciones adoptadas</h3>
+            <ul class="list">
+              <li>Lista blanca de columnas necesarias para agregar.</li>
+              <li>Pruebas de desarrollo con conjuntos sintéticos.</li>
+              <li>CSV originales ignorados por Git; no se incorporan a la entrega.</li>
+              <li>Salidas de trabajo agregadas, sin campos identificativos.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Límites que no se ocultan</h3>
+            <ul class="list">
+              <li>No se dispone de dotaciones reales ni de restricciones operativas.</li>
+              <li>La clasificación vigilancia/móvil es heurística y debe revisarse.</li>
+              <li>Los rescates graves son escasos; la incertidumbre es elevada.</li>
+              <li>No hay asignación validada playa↔puesto ni mapa fiable de coordenadas.</li>
+            </ul>
+          </article>
+        </div>
+        <div class="callout" style="background:#fffaf0"><p><strong>Regla de uso:</strong> el sistema informa y explica; Cruz Roja valida, interpreta y decide. No automatizar cierres ni reducir cobertura.</p></div>
+        <p class="closing">Datos de salud y texto libre: nunca incluir nombres, documentos, firmas, imágenes o contenido de partes en una pantalla, captura o presentación.</p>
+      </div>
+      <div class="slide-foot"><span>Privacidad · incertidumbre · supervisión humana</span><span>07 / 08</span></div>
+    </section>
+
+    <section class="slide tinted" aria-label="Estado actual y próximos pasos">
+      <div class="content">
+        <p class="topline">07 · Qué sigue</p>
+        <h2>La base está; ahora toca integrar, validar y probar desde cero.</h2>
+        <p class="lede">El objetivo inmediato no es añadir complejidad: es dejar una demo local coherente, reproducible y honesta sobre lo que aún no demuestra.</p>
+        <div class="roadmap">
+          <article class="card"><span class="step">1</span><h3>Verificar la demo</h3><p>Compilar, arrancar el servicio local y probar el flujo React y Streamlit desde cero.</p></article>
+          <article class="card"><span class="step">2</span><h3>Conectar las fuentes</h3><p>Evaluar si AEMET y mareas pueden incorporarse; validar antes la relación entre playa y puesto.</p></article>
+          <article class="card"><span class="step">3</span><h3>Validar resultados</h3><p>Revisar métricas temporales 2025→2026, baseline, cobertura, puestos y errores de enlace.</p></article>
+          <article class="card"><span class="step">4</span><h3>Preparar la entrega</h3><p>Documentar AEMET/IHM, equivalencias y supuestos; probar modo sin conexión y arranque limpio.</p></article>
+        </div>
+        <div class="status-line">
+          <div class="status-box"><strong>Existe</strong><span>Panel agregado, catálogo, informes de enlace, app Streamlit y captura local de previsión externa.</span></div>
+          <div class="status-box"><strong>Experimental</strong><span>Modelo estacional, interfaz React y simulaciones; validación operativa pendiente.</span></div>
+          <div class="status-box"><strong>No afirmar todavía</strong><span>Ahorros, reducción de incidentes, precisión operativa o despliegue listo para servicio.</span></div>
+        </div>
+        <div class="callout"><p><strong>Valor esperado —a medir, no prometer—:</strong> ayudar a la coordinación a revisar prioridades con más contexto y a detectar dónde faltan datos.</p></div>
+        <p class="closing">Próxima decisión con Cruz Roja: validar supuestos, catálogo de puestos, requisitos de cobertura y criterio de evaluación antes de cualquier piloto.</p>
+      </div>
+      <div class="slide-foot"><span>Prototipo de apoyo · Hackatón CTC × Cruz Roja Cantabria</span><span>08 / 08</span></div>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="Controles de presentación">
+    <div class="progress" id="progress"></div>
+    <button id="previous" type="button" aria-label="Diapositiva anterior">←</button>
+    <span id="counter" aria-live="polite">1 / 8</span>
+    <button id="next" type="button" aria-label="Siguiente diapositiva">→</button>
+    <button id="print" type="button" aria-label="Imprimir o guardar como PDF">Imprimir / PDF</button>
+    <span class="tip">Usa ← →, espacio o los botones</span>
+  </nav>
+
+  <script>
+    (() => {
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      let current = 0;
+
+      function show(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((slide, i) => {
+          slide.classList.toggle("active", i === current);
+          slide.setAttribute("aria-hidden", String(i !== current));
+        });
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => show(current - 1));
+      document.querySelector("#next").addEventListener("click", () => show(current + 1));
+      document.querySelector("#print").addEventListener("click", () => window.print());
+      document.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (["ArrowRight", "PageDown", " "].includes(event.key)) {
+          event.preventDefault();
+          show(current + 1);
+        } else if (["ArrowLeft", "PageUp"].includes(event.key)) {
+          event.preventDefault();
+          show(current - 1);
+        } else if (event.key === "Home") {
+          show(0);
+        } else if (event.key === "End") {
+          show(slides.length - 1);
+        }
+      });
+      window.addEventListener("beforeprint", () => slides.forEach(slide => slide.classList.add("active")));
+      window.addEventListener("afterprint", () => show(current));
+      show(0);
+    })();
+  </script>
+</body>
+</html>
