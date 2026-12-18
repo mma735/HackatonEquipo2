@@ -19,7 +19,22 @@ export default defineConfig(({ mode }) => {
       minify: !emitSourcemaps,
     },
     plugins: [
-react(),
+      react(),
+      {
+        name: 'laredo-local',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use('/laredo.json', (req, res) => {
+            const ruta = path.resolve(__dirname, '../outputs/laredo.json')
+            if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '') || !fs.existsSync(ruta)) {
+              res.writeHead(404).end()
+              return
+            }
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+            fs.createReadStream(ruta).pipe(res)
+          })
+        },
+      },
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
       figmaPublicDirSync(),

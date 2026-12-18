@@ -22,11 +22,14 @@ def main():
     archivos = descubrir_csv()
     if not archivos:
         sys.exit(f"No se han encontrado CSV bajo {C.DATA_DIR}")
-    md = [f"# Esquemas detectados\n\nCarpeta de datos: `{C.DATA_DIR}`\n"]
+    md = ["# Esquemas detectados\n"]
     for fam, p in archivos:
         cab = leer_cabecera(p)
-        df = leer_csv(p, lambda c, f=filtro(fam): f(c) or c in CATEGORICAS)
+        df = leer_csv(p, filtro(fam))
         md.append(f"## {p.name}  ({fam})\n")
+        if fam == "socorrismo" and "municipio" in df:
+            municipios = sorted(set(df["municipio"].str.strip()) - {""})
+            md.append("- Municipios con servicio: " + ", ".join(municipios))
         md.append(f"- Codificación detectada: `{detectar_encoding(p)}`  ·  columnas: {len(cab)}  ·  registros: {len(df)}")
         if "fecha" in df:
             f = df["fecha"].str.strip()

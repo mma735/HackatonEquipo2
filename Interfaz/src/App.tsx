@@ -1,4 +1,3 @@
-import Prevision from './Prevision'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 
@@ -21,9 +20,6 @@ const icons: Record<string, ReactNode> = {
   flag: <><path d="M5 22V3m0 1c5-4 9 4 14 0v11c-5 4-9-4-14 0"/></>,
   check: <path d="m5 12 4 4L19 6"/>,
   layout: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></>,
-  qr: <><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3m-6-3v3m6-6v-2M12 3v3m0 4v2m-9 0h4m3 0v3m2 4v2"/><path d="M6 6h.01M18 6h.01M6 18h.01"/></>,
-  inbox: <><path d="M4 13 7 5h10l3 8v6H4z"/><path d="M4 13h5l1.5 2h3l1.5-2h5"/></>,
-  wave: <path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>,
 }
 
 function Icon({ name, size = 20 }: { name: string; size?: number }) {
@@ -50,7 +46,7 @@ const catalog: Record<string, Station[]> = {
   ],
 }
 const demoDate = '2026-08-15'
-const nav = [{id:'chat', label:'Central de coordinación', icon:'chat'}, {id:'forecast', label:'Previsión', icon:'calendar'}, {id:'risk', label:'Índice de riesgo', icon:'chart'}, {id:'citizen', label:'Apoyo ciudadano', icon:'qr'}, {id:'about', label:'Metodología', icon:'book'}] as const
+const nav = [{id:'chat', label:'Central de coordinación', icon:'chat'}, {id:'risk', label:'Índice de riesgo', icon:'chart'}, {id:'about', label:'Metodología', icon:'book'}] as const
 type View = typeof nav[number]['id']
 const flagNames = ['Verde', 'Amarilla', 'Roja']
 const seaNames = ['Llana', 'Rizada', 'Marejadilla', 'Marejada']
@@ -66,146 +62,6 @@ function Risk({ value }: { value: number | null }) {
   return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${color}`}><span className="size-1.5 rounded-full bg-current"/>{label}</span>
 }
 
-type Source = { id: string; beach: string; access: string }
-type Report = { id: string; source: Source; at: Date; kind: string; flag: string; sea: string; crowd: string; sample?: boolean }
-const qrSources: Record<string, Source[]> = {
-  Santander: [
-    { id:'SAN-01', beach:'El Sardinero', access:'Acceso principal' },
-    { id:'SAN-02', beach:'La Magdalena', access:'Acceso del paseo' },
-  ],
-  'Ribamontán al Mar': [
-    { id:'RIB-01', beach:'Somo', access:'Acceso principal' },
-    { id:'RIB-02', beach:'Loredo', access:'Acceso del paseo' },
-  ],
-  'San Vicente de la Barquera': [
-    { id:'SVB-01', beach:'Merón', access:'Acceso principal' },
-    { id:'SVB-02', beach:'El Rosal', access:'Entrada señalizada' },
-  ],
-}
-const reportKinds = ['Condiciones del mar', 'Afluencia en la playa', 'Señalización y bandera', 'Acceso u obstáculo', 'Limpieza o residuos']
-const reportTime = new Intl.DateTimeFormat('es-ES', { hour:'2-digit', minute:'2-digit', timeZone:'Europe/Madrid' })
-const fieldStyle = 'min-h-11 w-full rounded-lg border border-[#8995a3] bg-white px-3 text-sm text-ink'
-
-function initialReports() {
-  const now = Date.now()
-  return Object.fromEntries(Object.entries(qrSources).map(([town, sources]) => [town, [
-    { id:`${sources[0].id}-E1`, source:sources[0], at:new Date(now - 4 * 60_000), kind:reportKinds[0], flag:'Amarilla', sea:'Marejadilla', crowd:'Alta', sample:true },
-    { id:`${sources[1].id}-E2`, source:sources[1], at:new Date(now - 16 * 60_000), kind:reportKinds[1], flag:'Verde', sea:'Rizada', crowd:'Media', sample:true },
-  ]]))
-}
-
-function ReportField({ label, name, icon, options, required = false }: { label: string; name: string; icon: string; options: string[]; required?: boolean }) {
-  return <label className="min-w-0"><span className="mb-1.5 block text-sm font-bold">{label}</span>
-    <span className="relative block">
-      <span className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-accent"><Icon name={icon} size={17}/></span>
-      <select className={`${fieldStyle} appearance-none rounded-xl pr-8 pl-9`} name={name} defaultValue="" required={required}>
-        <option value="" disabled={required}>{required ? 'Selecciona una opción' : 'Sin observar'}</option>
-        {options.map(option => <option key={option}>{option}</option>)}
-      </select>
-      <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-muted"><Icon name="down" size={15}/></span>
-    </span>
-  </label>
-}
-
-function CoastArtwork() {
-  return <svg aria-hidden="true" viewBox="0 0 275 204" fill="none" className="pointer-events-none absolute right-0 bottom-0 h-[94%] w-[55%] max-w-75 [mask-image:linear-gradient(to_right,transparent,black_26%)] max-[479px]:opacity-20" preserveAspectRatio="xMaxYMax meet">
-    <circle cx="203" cy="80" r="63" fill="#F5A19C"/>
-    <circle cx="203" cy="80" r="77" stroke="#F5A19C" strokeOpacity=".55"/>
-    <path d="M57 145c46-38 76-37 112-13 28 18 69 20 106-10v82H57z" fill="#E76E76"/>
-    <path d="M0 185c43 3 49-29 98-34 47-5 73 27 114 12 24-8 41-24 63-24v65H0z" fill="#FBDAD0"/>
-    <path d="M70 204c42-25 67-27 108-15 35 10 59-11 97-20v35z" fill="#F6ADA7"/>
-    <path d="M146 164c46 15 65 2 93-10m-101 18c44 15 67 9 91-1" stroke="#FFF5EC" strokeWidth="1.5" strokeLinecap="round"/>
-    <path d="M48 63h23m-15-8h30M220 33h17m-9-7h25" stroke="#FFEEE7" strokeWidth="1.6" strokeLinecap="round"/>
-    <path d="M206 135l9 35" stroke="#782036" strokeWidth="3" strokeLinecap="round"/>
-    <path d="M174 144c4-24 39-35 57-17z" fill="#FFF3E7" stroke="#782036" strokeWidth="1.5"/>
-    <path d="M188 140c1-7 6-15 13-18 8 0 15 5 19 8z" fill="#C73C51"/>
-    <g transform="translate(102 31) rotate(-8 36 60)">
-      <path d="M36 83v58" stroke="#69152D" strokeWidth="7" strokeLinecap="round"/>
-      <rect x="6" y="8" width="74" height="83" rx="11" fill="#69152D"/>
-      <rect x="0" y="0" width="74" height="83" rx="11" fill="#FFF6ED" stroke="#782036" strokeWidth="2"/>
-      <path d="M13 19V12h8m32 0h8v7m0 27v7h-8m-32 0h-8v-7" stroke="#CE5160" strokeWidth="2" strokeLinecap="round"/>
-      <path d="M21 19h11v11H21zm21 0h11v11H42zM21 36h11v11H21zm21 0h4v4h7v7h-7m-8-24v6m0 9v7" stroke="#782036" strokeWidth="2"/>
-      <path d="M31 67h12m-6-6v12" stroke="#B51D34" strokeWidth="3" strokeLinecap="round"/>
-    </g>
-  </svg>
-}
-
-function CitizenPanel({ town, reports, onReceive }: { town: string; reports: Report[]; onReceive: (report: Report) => void }) {
-  const sources = qrSources[town]
-  const [sourceId, setSourceId] = useState(sources[0].id)
-  const [sent, setSent] = useState('')
-  const source = sources.find(item => item.id === sourceId) ?? sources[0]
-
-  function submitReport(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const form = new FormData(e.currentTarget)
-    const kind = String(form.get('kind') ?? '')
-    if (!reportKinds.includes(kind)) return
-    const id = `${source.id}-${reports.filter(report => !report.sample).length + 1}`
-    onReceive({ id, source, at:new Date(), kind, flag:String(form.get('flag') ?? ''), sea:String(form.get('sea') ?? ''), crowd:String(form.get('crowd') ?? '') })
-    e.currentTarget.reset()
-    setSent(`Aviso ${id} recibido en la bandeja de la central de demostración.`)
-  }
-
-  return <div className="grid items-start gap-5 min-[1150px]:grid-cols-[minmax(0,1fr)_minmax(320px,0.85fr)]">
-    <section className={`${panel} min-w-0 overflow-hidden`} aria-labelledby="citizen-form-title">
-      <div className="relative isolate min-h-49 overflow-hidden bg-linear-to-br from-[#74152e] to-[#ab263d] px-5 py-6 text-white sm:px-6 sm:py-7">
-        <CoastArtwork/>
-        <div className="relative z-10 max-w-[21rem] min-[480px]:max-w-[57%]">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-[#67112a] px-2.5 py-1.5 text-xs font-extrabold tracking-wider uppercase"><Icon name="qr" size={14}/>Formulario de playa</p>
-          <h2 id="citizen-form-title" className="mt-3 text-[clamp(1.85rem,3.25vw,2.65rem)] leading-[1.02] font-extrabold tracking-[-.045em]">¿Qué ves en la playa?</h2>
-          <p className="mt-3 max-w-[25ch] text-sm leading-relaxed text-[#fff0eb]">Comparte lo que observas para ayudar a la central de socorrismo.</p>
-        </div>
-      </div>
-      <fieldset className="min-w-0 px-4 pt-4 sm:px-5">
-        <legend className="sr-only">QR de origen</legend>
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2"><span aria-hidden="true" className="flex items-center gap-2 text-sm font-extrabold"><span className="grid size-6 place-items-center rounded-full bg-[#fcebed] text-xs text-accent">01</span>QR de origen</span><span className="text-sm text-muted">{town} · Demo</span></div>
-        <div className="grid gap-2 sm:grid-cols-2">{sources.map(item => <label key={item.id} className="relative flex min-h-16 cursor-pointer items-start gap-2 rounded-xl border border-[#8995a3] px-3 py-2.5 hover:bg-[#fff8f9] has-checked:border-accent has-checked:bg-[#fff0f2] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
-          <input type="radio" name="citizen-source" value={item.id} checked={sourceId === item.id} onChange={() => {setSourceId(item.id); setSent('')}} className="sr-only"/>
-          <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-md ${sourceId === item.id ? 'bg-accent text-white' : 'bg-surface text-muted'}`}><Icon name={sourceId === item.id ? 'check' : 'pin'} size={15}/></span>
-          <span className="min-w-0 text-sm"><strong className="block">{item.beach}</strong><span className="block text-muted">{item.access} · {item.id}</span></span>
-        </label>)}</div>
-      </fieldset>
-      <form key={sourceId} onSubmit={submitReport} className="space-y-3.5 p-4 sm:p-5" aria-labelledby="citizen-report-title">
-        <h3 id="citizen-report-title" className="flex items-center gap-2 text-sm font-extrabold"><span aria-hidden="true" className="grid size-6 place-items-center rounded-full bg-[#fcebed] text-xs text-accent">02</span>Cuéntanos qué observas</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <ReportField name="kind" label="Tipo de aviso (obligatorio)" icon="chat" options={reportKinds} required/>
-          <ReportField name="flag" label="Bandera observada" icon="flag" options={[...flagNames, 'Sin bandera visible']}/>
-          <ReportField name="sea" label="Estado del mar" icon="wave" options={seaNames}/>
-          <ReportField name="crowd" label="Afluencia percibida" icon="people" options={['Baja', 'Media', 'Alta']}/>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2"><button type="submit" className="inline-flex min-h-12 w-full items-center justify-between gap-2 rounded-xl bg-accent px-4 text-left text-sm font-bold text-white hover:bg-red-800">Enviar aviso de prueba<Icon name="arrow" size={19}/></button><p className="flex items-center gap-1.5 text-sm text-muted"><Icon name="shield" size={15}/>No se piden datos personales.</p></div>
-        <div role="status" className={sent ? 'flex items-start gap-2 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-900' : 'sr-only'}>{sent && <><Icon name="check" size={17}/>{sent}</>}</div>
-      </form>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#eedbd1] bg-[#fff7ef] px-4 py-2 text-sm text-[#813613] sm:px-5"><Icon name="info" size={18}/><p className="min-w-0 flex-1"><strong>No es un canal de emergencias.</strong> Si hay peligro inmediato, avisa a socorrismo o llama al 112.</p><a className="inline-flex min-h-11 items-center rounded-lg border border-current px-3 font-extrabold" aria-label="Llamar al 112" href="tel:112">112</a></div>
-    </section>
-
-    <section className={`${panel} min-w-0 overflow-hidden`} aria-labelledby="citizen-inbox-title">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-4 sm:px-5">
-        <div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface text-muted"><Icon name="inbox" size={21}/></span><div><h2 id="citizen-inbox-title" className="font-bold">Avisos recibidos</h2><p className="text-sm text-muted">Bandeja de la central · {town}</p></div></div>
-        <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900"><span className="size-1.5 rounded-full bg-emerald-700"/>Recepción simulada</span>
-      </div>
-      <div className="grid grid-cols-2 gap-3 px-4 py-4 sm:px-5">
-        {[{label:'Avisos recibidos', value:reports.length}, {label:'QR de origen', value:sources.length}].map(metric => <div key={metric.label} className="rounded-xl border border-line bg-surface px-3 py-2.5"><p className="text-2xl font-extrabold tabular-nums">{metric.value}</p><p className="text-sm font-semibold text-muted">{metric.label}</p></div>)}
-      </div>
-      <ol className="divide-y divide-line border-t border-line">{reports.map((report, i) => <li key={report.id} className={`px-4 py-3.5 sm:px-5 ${!i && !report.sample ? 'bg-[#fff8f9]' : ''}`}>
-        <div className="flex items-start gap-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface text-muted"><Icon name="qr" size={17}/></span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3"><p className="text-sm font-bold">{report.kind}</p><time dateTime={report.at.toISOString()} className="text-sm tabular-nums text-muted">{reportTime.format(report.at)}</time></div>
-            <p className="mt-0.5 text-sm text-muted">{report.source.beach} · {report.source.access} · QR {report.source.id}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {Object.entries({Bandera:report.flag, Mar:report.sea, Afluencia:report.crowd}).map(([label, value]) => value && <span key={label} className="rounded-md bg-surface px-2 py-1 text-xs font-semibold text-muted">{label}: {value}</span>)}
-              <span className={`rounded-md px-2 py-1 text-xs font-bold ${report.sample ? 'bg-slate-100 text-muted' : 'bg-[#fcebed] text-accent'}`}>{report.sample ? 'Ejemplo' : !i ? 'Recién recibido' : 'Prueba local'}</span>
-            </div>
-          </div>
-        </div>
-      </li>)}</ol>
-      <div className="flex items-start gap-2 border-t border-line px-4 py-3.5 text-sm leading-snug text-muted sm:px-5"><Icon name="shield" size={17}/><p>Observaciones sin validar. No se vinculan a puestos ni modifican el índice o la asignación de recursos.</p></div>
-    </section>
-  </div>
-}
-
 function App() {
   const [view, setView] = useState<View>('chat')
   const [town, setTown] = useState('Santander')
@@ -214,7 +70,6 @@ function App() {
   type Message = { role: 'user' | 'assistant'; text: string; proposal?: boolean }
   const [threads, setThreads] = useState<Record<string, Message[]>>({})
   const [applied, setApplied] = useState<Record<string, boolean>>({})
-  const [reports, setReports] = useState<Record<string, Report[]>>(initialReports)
   const key = `${town}|${date}`
   const transfers = Boolean(applied[key])
   const messages = threads[key] ?? []
@@ -291,16 +146,15 @@ function App() {
         <div className="mb-6">
           <div className="mb-2 flex items-center gap-2 text-xs font-bold tracking-[.16em] text-accent uppercase"><span className="h-0.5 w-5 bg-accent"/>Operaciones de socorrismo</div>
           <h1 className="text-[clamp(1.85rem,3.2vw,2.65rem)] leading-[1.08] font-extrabold tracking-[-.045em]">{nav.find(item => item.id === view)?.label}</h1>
-          <p className="mt-2.5 text-[15px] text-muted">{view === 'forecast' ? 'Prioridad estacional antes de abrir el servicio.' : view === 'chat' ? 'Revisa el riesgo por puesto y simula refuerzos dentro de cada municipio.' : view === 'risk' ? 'Consulta los factores del índice retrospectivo por puesto y día.' : view === 'citizen' ? 'Prueba el formulario de los QR de playa y comprueba cómo llegan los avisos a la central.' : 'Consulta cómo se calcula el índice y qué límites tiene la simulación.'}</p>
+          <p className="mt-2.5 text-[15px] text-muted">{view === 'chat' ? 'Revisa el riesgo por puesto y simula refuerzos dentro de cada municipio.' : view === 'risk' ? 'Consulta los factores del índice retrospectivo por puesto y día.' : 'Consulta cómo se calcula el índice y qué límites tiene la simulación.'}</p>
         </div>
 
-        {view === 'forecast' ? <Prevision/> : <div className={`${panel} mb-5 flex flex-wrap items-end gap-x-5 gap-y-3 px-4 py-3.5 sm:px-5`}>
+        <div className={`${panel} mb-5 flex flex-wrap items-end gap-x-5 gap-y-3 px-4 py-3.5 sm:px-5`}>
           <label className="min-w-0 flex-1 basis-48 sm:max-w-[260px]"><span className="mb-1.5 block text-sm font-semibold">Municipio</span><span className="relative block"><span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"><Icon name="pin" size={17}/></span><select value={town} onChange={e => {setTown(e.target.value); setInput('')}} className="min-h-11 w-full appearance-none rounded-lg border border-line bg-white pr-9 pl-9 text-sm font-semibold">{Object.keys(catalog).map(name => <option key={name}>{name}</option>)}</select><span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"><Icon name="down" size={15}/></span></span></label>
-          {view !== 'citizen' && <label className="min-w-0 flex-1 basis-40 sm:max-w-[208px]"><span className="mb-1.5 block text-sm font-semibold">Fecha de análisis</span><input type="date" value={date} onChange={e => {setDate(e.target.value); setInput('')}} className="min-h-11 w-full rounded-lg border border-line bg-white px-3 text-sm font-semibold" /></label>}
-          <span className="flex min-h-11 items-center gap-2 text-sm text-muted xl:ml-auto"><Icon name="info" size={16}/>{view === 'citizen' ? 'QR de ejemplo · Avisos en esta sesión' : 'Análisis retrospectivo · Datos sintéticos'}</span>
-        </div>}
+          <label className="min-w-0 flex-1 basis-40 sm:max-w-[208px]"><span className="mb-1.5 block text-sm font-semibold">Fecha de análisis</span><input type="date" value={date} onChange={e => {setDate(e.target.value); setInput('')}} className="min-h-11 w-full rounded-lg border border-line bg-white px-3 text-sm font-semibold" /></label>
+          <span className="flex min-h-11 items-center gap-2 text-sm text-muted xl:ml-auto"><Icon name="info" size={16}/>Análisis retrospectivo · Datos sintéticos</span>
+        </div>
 
-        {view === 'citizen' && <CitizenPanel key={town} town={town} reports={reports[town]} onReceive={report => setReports(current => ({...current, [town]:[report, ...current[town]]}))}/>}
         {view === 'chat' && <div className="grid items-start gap-5 min-[1150px]:grid-cols-[minmax(0,1fr)_minmax(322px,0.58fr)]">
           <section aria-labelledby="assistant-title" className={`${panel} min-w-0 overflow-hidden`}>
             <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
@@ -338,9 +192,6 @@ function App() {
           </section>
         </div>}
 
-        {view === 'chat' && <button className={`${panel} mt-5 flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left hover:bg-[#fff8f9] sm:px-5`} onClick={() => setView('citizen')}>
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fcebed] text-accent"><Icon name="qr" size={20}/></span><span className="min-w-0 flex-1"><strong className="block text-sm">Apoyo ciudadano</strong><span className="block text-sm text-muted">{reports[town].length} avisos QR en {town} · Recepción simulada</span></span><Icon name="chevron" size={18}/>
-        </button>}
         {view === 'risk' && <section className={`${panel} max-w-3xl overflow-hidden`}>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4"><div><h2 className="text-lg font-bold">Prioridad por puesto · {town}</h2><p className="text-sm text-muted">{displayDate(date)} · Contexto disponible en {rows.filter(s => score(s) !== null).length} de {catalog[town].length} puestos.</p></div><button className={secondary} onClick={() => setView('chat')}><Icon name="chat" size={17}/>Ir al asistente</button></div>
           {stationList(true)}
