@@ -70,9 +70,15 @@ def agregar_curas(cur: pd.DataFrame) -> pd.DataFrame:
     d["traslado"] = _es_si(_col(d, "transferido_a_la_victima", prefijo=True))
     d["trauma"] = _lleno(_col(d, "traumatismos"))
     d["picadura"] = _lleno(_col(d, "picaduras_alergias"))
+    categoria = _txt(_col(d, "picaduras_alergias")).map(clave)
+    d["medusa"] = categoria.eq("contacto medusa")
+    d["pez"] = categoria.eq("picadura pez arana")
     patol = [c for c in d.columns if c.startswith("patologias_")]
     d["patologia"] = pd.concat([_lleno(d[c]) for c in patol], axis=1).any(axis=1) if patol else False
+    d["patologia_ampliada"] = d["patologia"] | _lleno(_col(d, "intoxicaciones"))
     return d.groupby(KEYS, as_index=False).agg(
+        n_medusa=("medusa", "sum"), n_pez=("pez", "sum"),
+        n_patologias=("patologia_ampliada", "sum"),
         municipio=("municipio", "first"), puesto=("puesto", "first"),
         n_curas=("traslado", "size"), n_traslados=("traslado", "sum"),
         n_curas_trauma=("trauma", "sum"), n_curas_picadura=("picadura", "sum"),
@@ -124,7 +130,7 @@ def construir_panel(con_calendario: bool = True):
          .merge(ca.drop(columns=["municipio", "puesto"]), on=KEYS, how="left")
          .merge(ra.drop(columns=["municipio", "puesto"]), on=KEYS, how="left"))
     p["tiene_contexto"] = p["tiene_contexto"].eq(True)
-    cuentas = ["n_curas", "n_traslados", "n_curas_trauma", "n_curas_picadura", "n_curas_patologia",
+    cuentas = ["n_medusa", "n_pez", "n_patologias", "n_curas", "n_traslados", "n_curas_trauma", "n_curas_picadura", "n_curas_patologia",
                "n_rescates", "n_graves", "n_rescates_estado_critico"]
     p[cuentas] = p[cuentas].fillna(0).astype(int)
     p["anio"] = p["fecha"].dt.year

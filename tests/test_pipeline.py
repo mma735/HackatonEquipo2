@@ -53,3 +53,20 @@ def test_indice_en_rango_y_estado_de_datos(tmp_path, monkeypatch):
     assert p["indice"].between(0, 100).all()
     assert set(p["tipo_indice"]) == {"retrospectivo"}
     assert (p.loc[~p["tiene_contexto"], "estado_datos"] == "atención sin contexto de socorrismo").all()
+
+def test_prevision_solo_temporada_anterior(tmp_path, monkeypatch):
+    import json
+    import runpy
+    monkeypatch.syspath_prepend(str(ROOT / "pipeline"))
+    _preparar(tmp_path, monkeypatch)
+    monkeypatch.setattr(C, "OUT_DIR", tmp_path)
+    modulo = runpy.run_path(str(ROOT / "pipeline" / "ejecutar.py"))
+    modulo["generar"]()
+    salida = json.loads((tmp_path / "prevision.json").read_text(encoding="utf8"))
+    assert 0 < salida["evaluados"] <= salida["total"]
+    assert "mae_base" in salida["metricas"]["rescates"]
+    entrenar = modulo["entrenar"]
+    panel = {("m", "p", d): {"curas": 1} for d in pd.date_range("2025-07-01", periods=30)}
+    base = entrenar(panel, 2026)
+    panel["m", "p", pd.Timestamp("2026-07-10")] = {"curas": 100}
+    assert entrenar(panel, 2026) == base

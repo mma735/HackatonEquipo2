@@ -87,7 +87,7 @@ def generar(destino, semilla: int = 7) -> Path:
                         fila_c = [len(cur) + 1, mun, pu_txt, fecha, f"{rnd.randint(10, 19)}:{rnd.randint(0, 59):02d}",
                                   rnd.choice("MH"), rnd.randint(1, 80), "Cantabria ", "", 
                                   rnd.choice(["", "HERIDA", "CONTUSION"]), "", "", rnd.choice(["", "MAREOS"]),
-                                  rnd.choice(["", "MEDUSA", "ERIZO"]), "", "", "", "", "", "", "",
+                                  rnd.choice(["", "CONTACTO MEDUSA", "PICADURA PEZ ARAÑA"]), "", "", "", "", "", "", rnd.choice(["", "EJEMPLO"]),
                                   "4.349.999.358.101.430", "-36.143.834.978.429.300",
                                   "Sí" if tras else "No", "12:10" if tras else "", "Alta" if tras else ""]
                         if anio == 2026:

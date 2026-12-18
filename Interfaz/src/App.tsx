@@ -1,3 +1,4 @@
+import Prevision from './Prevision'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 
@@ -49,7 +50,7 @@ const catalog: Record<string, Station[]> = {
   ],
 }
 const demoDate = '2026-08-15'
-const nav = [{id:'chat', label:'Central de coordinación', icon:'chat'}, {id:'risk', label:'Índice de riesgo', icon:'chart'}, {id:'citizen', label:'Apoyo ciudadano', icon:'qr'}, {id:'about', label:'Metodología', icon:'book'}] as const
+const nav = [{id:'chat', label:'Central de coordinación', icon:'chat'}, {id:'forecast', label:'Previsión', icon:'calendar'}, {id:'risk', label:'Índice de riesgo', icon:'chart'}, {id:'citizen', label:'Apoyo ciudadano', icon:'qr'}, {id:'about', label:'Metodología', icon:'book'}] as const
 type View = typeof nav[number]['id']
 const flagNames = ['Verde', 'Amarilla', 'Roja']
 const seaNames = ['Llana', 'Rizada', 'Marejadilla', 'Marejada']
@@ -290,14 +291,14 @@ function App() {
         <div className="mb-6">
           <div className="mb-2 flex items-center gap-2 text-xs font-bold tracking-[.16em] text-accent uppercase"><span className="h-0.5 w-5 bg-accent"/>Operaciones de socorrismo</div>
           <h1 className="text-[clamp(1.85rem,3.2vw,2.65rem)] leading-[1.08] font-extrabold tracking-[-.045em]">{nav.find(item => item.id === view)?.label}</h1>
-          <p className="mt-2.5 text-[15px] text-muted">{view === 'chat' ? 'Revisa el riesgo por puesto y simula refuerzos dentro de cada municipio.' : view === 'risk' ? 'Consulta los factores del índice retrospectivo por puesto y día.' : view === 'citizen' ? 'Prueba el formulario de los QR de playa y comprueba cómo llegan los avisos a la central.' : 'Consulta cómo se calcula el índice y qué límites tiene la simulación.'}</p>
+          <p className="mt-2.5 text-[15px] text-muted">{view === 'forecast' ? 'Prioridad estacional antes de abrir el servicio.' : view === 'chat' ? 'Revisa el riesgo por puesto y simula refuerzos dentro de cada municipio.' : view === 'risk' ? 'Consulta los factores del índice retrospectivo por puesto y día.' : view === 'citizen' ? 'Prueba el formulario de los QR de playa y comprueba cómo llegan los avisos a la central.' : 'Consulta cómo se calcula el índice y qué límites tiene la simulación.'}</p>
         </div>
 
-        <div className={`${panel} mb-5 flex flex-wrap items-end gap-x-5 gap-y-3 px-4 py-3.5 sm:px-5`}>
+        {view === 'forecast' ? <Prevision/> : <div className={`${panel} mb-5 flex flex-wrap items-end gap-x-5 gap-y-3 px-4 py-3.5 sm:px-5`}>
           <label className="min-w-0 flex-1 basis-48 sm:max-w-[260px]"><span className="mb-1.5 block text-sm font-semibold">Municipio</span><span className="relative block"><span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"><Icon name="pin" size={17}/></span><select value={town} onChange={e => {setTown(e.target.value); setInput('')}} className="min-h-11 w-full appearance-none rounded-lg border border-line bg-white pr-9 pl-9 text-sm font-semibold">{Object.keys(catalog).map(name => <option key={name}>{name}</option>)}</select><span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"><Icon name="down" size={15}/></span></span></label>
           {view !== 'citizen' && <label className="min-w-0 flex-1 basis-40 sm:max-w-[208px]"><span className="mb-1.5 block text-sm font-semibold">Fecha de análisis</span><input type="date" value={date} onChange={e => {setDate(e.target.value); setInput('')}} className="min-h-11 w-full rounded-lg border border-line bg-white px-3 text-sm font-semibold" /></label>}
           <span className="flex min-h-11 items-center gap-2 text-sm text-muted xl:ml-auto"><Icon name="info" size={16}/>{view === 'citizen' ? 'QR de ejemplo · Avisos en esta sesión' : 'Análisis retrospectivo · Datos sintéticos'}</span>
-        </div>
+        </div>}
 
         {view === 'citizen' && <CitizenPanel key={town} town={town} reports={reports[town]} onReceive={report => setReports(current => ({...current, [town]:[report, ...current[town]]}))}/>}
         {view === 'chat' && <div className="grid items-start gap-5 min-[1150px]:grid-cols-[minmax(0,1fr)_minmax(322px,0.58fr)]">
