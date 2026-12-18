@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardia costera · Planificación municipal</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f7;color:#123442;font:16px/1.5 system-ui,sans-serif}
+main,header>div{max-width:1180px;margin:auto;padding:24px}
+header{background:#103846;color:white;border-top:5px solid #45cabc}
+header>div,.flex{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1px}
+h2{font-size:19px;margin-bottom:8px}small,th{font-size:13px;font-weight:650}
+header small{color:#8ce5dc;letter-spacing:2px}
+section,details{margin:15px 0;background:white;border:1px solid #d6e2e4;border-radius:14px;padding:20px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;flex:1}
+input,select,button{font:inherit;border:1px solid #b5cdd1;background:white;color:inherit;padding:10px;border-radius:8px}
+button,summary{cursor:pointer;font-weight:650}button{background:#006c68;color:white;border:0}
+button:disabled{opacity:.55;cursor:default}
+#nota{background:#fff1d6;color:#704600;padding:14px;border-radius:10px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-variant-numeric:tabular-nums}
+th,td{padding:12px;border-bottom:1px solid #e1eaec}
+th{color:#476473}td:first-child{font-weight:650}
+meter{width:85px;height:14px;margin-left:8px;accent-color:#008780}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px}
+.grid section{margin:0}section p,details p{color:#476473;font-size:14px;margin:6px 0}
+#semana{display:flex;overflow:auto;gap:8px}#semana button{flex:1;min-width:110px;background:#e6f4f3;color:#075b58}
+#semana button:first-child{background:#006c68;color:white}
+</style>
+<header><div><div><small>CANTABRIA &nbsp; / &nbsp; SOCORRISMO</small><h1>Planificación municipal</h1></div><b>Demo local · Sin conexión en vivo</b></div></header>
+<main>
+<section class="flex">
+<label>Municipio<select id="municipio"></select></label>
+<label>Fecha objetivo<input id="fecha" type="date" min="2026-06-01" max="2027-09-30" value="2027-07-18"></label>
+<label>Turno de referencia<select id="turno"><option>11:30 – 19:30</option><option>10:00 – 20:00</option></select></label>
+</section>
+<p id="nota">Estimación estacional. En 2026 subestimó los picos de medusas y no mejoró la referencia simple de rescates. Confirma la apertura de los puestos y las condiciones reales.</p>
+<section><h2>Próximos siete días</h2><p>Mayor índice municipal diario · Sin agenda de eventos conectada. Selecciona un día para consultar sus puestos.</p><div id="semana"></div></section>
+<section>
+<h2 id="titulo"></h2><p id="corte"></p>
+<div class="scroll"><table><thead><tr><th>Puesto</th><th>Prioridad / 100</th><th>Mayor aporte</th><th>Curas / día</th><th>Rescates / día</th><th>Afluencia¹</th><th>Días similares / total</th></tr></thead><tbody id="filas"></tbody></table></div>
+<p>¹ Escala registrada 0–100 sin unidad confirmada. Los valores decimales son medias previstas. El turno solo identifica el aviso.</p>
+</section>
+<details><summary>Cómo se calcula la prioridad y qué aporta cada riesgo</summary>
+<p>Se combinan las tasas históricas del municipio, del puesto y de días del mismo mes y tipo (laborable de lunes a viernes o fin de semana, sin festivos). Cada indicador vale 50 cuando iguala la media histórica de todos los puestos. Un 80 no significa un 80 % de probabilidad. Los pesos son hipótesis.</p>
+<div class="scroll"><table><thead><tr id="cabecera"></tr></thead><tbody id="detalle"></tbody></table></div>
+<p>Se omiten índices con menos de 20 días históricos, sin atenciones enlazadas en todo el historial o sin días similares. Pocas observaciones y enlaces incompletos aumentan la incertidumbre.</p>
+</details>
+<div class="grid">
+<section><h2>Aviso de revisión · Simulación local</h2>
+<p>Sin envío real. Se requiere validación profesional antes de cualquier decisión sobre baño, bandera o recursos.</p>
+<label>Destinatario<select id="destino"></select></label>
+<p id="aviso" aria-live="polite"></p><button id="confirmar">Simular acuse de recibo</button>
+<p id="acuse"></p></section>
+<section><h2>Vigilancia ciudadana · QR</h2><b>Sin reportes conectados</b><p>Los avisos de medusas, cristales, residuos o aglomeraciones y sus confirmaciones aparecerán aquí tras activar el canal ciudadano.</p><button disabled>Validar como socorrista</button></section>
+</div>
+</main>
+<script>
+const data=__PERFILES__;
+const $=id=>document.getElementById(id);
+const nombres={trauma:'Traumatismos',medusa:'Medusas',pez:'Pez araña',patologias:'Patologías e intoxicaciones',rescates:'Rescates'};
+const numero=(n,d=1)=>n.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const formato=d=>d.toLocaleDateString('es-ES',{day:'numeric',month:'short',timeZone:'UTC'});
+function fila(id,datos){
+ const tr=$(id).insertRow();
+ datos.forEach(t=>tr.insertCell().textContent=t);
+ return tr;
+}
+function consultar(d){
+ const mes=d.getUTCMonth()+1, finde=[0,6].includes(d.getUTCDay());
+ const puestos=data.modelos[d.getUTCFullYear()]?.municipios[$('municipio').value]||{};
+ return Object.entries(puestos).map(([p,h])=>({p,dias:h.dias,y:h.perfiles[mes*10+Number(finde)]}))
+ .sort((a,b)=>(b.y?.indice??-1)-(a.y?.indice??-1));
+}
+function motivo(y){
+ return Object.keys(nombres).sort((a,b)=>data.pesos[b]*y.indices[b]-data.pesos[a]*y.indices[a])[0];
+}
+function aviso(){
+ const x=consultar($('fecha').valueAsDate||new Date(NaN)).find(x=>x.p===$('destino').value);
+ $('confirmar').disabled=!x?.y;
+ $('acuse').textContent='';
+ $('aviso').textContent=x?.y ? 'Coordinación → '+$('municipio').value+' / '+x.p+' · '+$('fecha').value+' · turno '+$('turno').value+
+ '. Revisar condiciones y medios. Mayor aporte: '+nombres[motivo(x.y)]+'. Índice '+numero(x.y.indice)+
+ '. Fuente: partes anteriores al año objetivo. Borrador generado '+new Date().toLocaleString('es-ES') : 'Sin estimación disponible.';
+}
+function pintar(){
+ const d=$('fecha').valueAsDate, m=$('municipio').value;
+ for(const id of ['filas','detalle','semana','destino']) $(id).replaceChildren();
+ $('titulo').textContent='Prioridad por puesto · '+m;
+ $('corte').textContent='Selecciona una fecha de junio a septiembre de 2026 o 2027.';
+ if(!d||!$('fecha').validity.valid||d.getUTCMonth()<5||d.getUTCMonth()>8){aviso();return}
+ $('corte').textContent='Histórico desde 2025 hasta '+(d.getUTCFullYear()-1)+' · Orden dentro del municipio · '+formato(d);
+ for(let i=0;i<7;i++){
+  const dia=new Date(d.getTime()+86400000*i), max=consultar(dia)[0]?.y;
+  const btn=document.createElement('button');
+  btn.textContent=formato(dia)+' · '+(max?numero(max.indice):'—');
+  btn.disabled=!max;
+  btn.onclick=()=>{$('fecha').valueAsDate=dia;pintar()};
+  $('semana').append(btn);
+ }
+ for(const {p,dias,y} of consultar(d)){
+  if(!y){fila('filas',[p,'Sin datos suficientes','—','—','—','—','— / '+dias]);continue}
+  const tr=fila('filas',[p,numero(y.indice),nombres[motivo(y)],numero(y.tasas.curas,2),numero(y.tasas.rescates,3),numero(y.tasas.afluencia),y.n+' / '+dias]);
+  const barra=document.createElement('meter');barra.max=100;barra.value=y.indice;tr.cells[1].append(barra);
+  fila('detalle',[p,...Object.keys(nombres).map(k=>numero(y.indices[k]))]);
+  $('destino').add(new Option(p,p));
+ }
+ aviso();
+}
+for(const t of ['Puesto',...Object.keys(nombres).map(k=>nombres[k]+' · '+data.pesos[k]+' %')]){
+ const th=document.createElement('th');th.textContent=t;$('cabecera').append(th);
+}
+for(const m of Object.keys(data.modelos[2027].municipios)) $('municipio').add(new Option(m,m));
+$('municipio').value='Santander';
+$('municipio').onchange=$('fecha').onchange=pintar;
+$('turno').onchange=$('destino').onchange=aviso;
+$('confirmar').onclick=()=>{$('acuse').textContent='Acuse simulado · '+new Date().toLocaleString('es-ES');$('confirmar').disabled=true};
+pintar();
+</script>
+</html>

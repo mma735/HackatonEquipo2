@@ -1,0 +1,7 @@
+# Exportaciones locales con datos sanitarios
+data/
+*.csv
+/pipeline/salida/
+__pycache__/
+*.pyc
+.env
